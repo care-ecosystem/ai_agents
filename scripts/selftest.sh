@@ -64,6 +64,10 @@ echo "Callers grant what the engine needs"
 check "caller permissions cover the engine job" python3 scripts/check_permissions.py
 
 echo
+echo "Prompt contracts"
+check "every stage forbids dropping a heading" python3 scripts/check_prompt_contracts.py
+
+echo
 echo "CARE rules reach the stages"
 check "every stage's rules_file exists" python3 scripts/check_rules.py
 

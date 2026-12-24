@@ -48,8 +48,13 @@ Do not re-derive the options. Check them:
 
 ## Step 3 — write the recommendation
 
-Post one comment in this shape. It is an ADR in all but name, so that approving it leaves a
-record worth keeping.
+Post one comment with exactly these headings, in this order. It is an ADR in all but name, so
+that approving it leaves a record worth keeping.
+
+**Do not omit a heading and do not rename one** — if a heading does not apply, keep it and say
+why in a line. The steps above are how you work; these are what you publish, and they are not
+the same list. In particular, your audit of stage 2 belongs inside `Options considered`, not as
+a heading of its own.
 
 ### Context
 What forces a decision here, and the constraint that actually binds. One paragraph.

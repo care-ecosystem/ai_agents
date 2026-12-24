@@ -71,7 +71,9 @@ does not exist.
 
 ## Open the pull request
 
-Draft, always. Title in the repo's convention. Body:
+Draft, always. Title in the repo's convention. Body uses exactly these headings — **do not omit
+one**; if it does not apply, keep it and write "none" under it, so a reader can tell the
+difference between nothing to report and not checked:
 
 ```markdown
 Closes #$ISSUE_NUMBER
