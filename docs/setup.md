@@ -26,8 +26,18 @@ work and then silently stop. The App token is what makes the chain a chain.
    - **Pull requests**: Read and write
    - **Contents**: Read and write
    - **Metadata**: Read-only
-5. Create it. Note the **App ID**. Generate a **private key** and download the `.pem`.
-6. **Install App** → select the repositories it governs. Start with `ai_agents` only.
+5. Create it. Note the **App ID** (6-7 digits, near the top of the next page).
+6. On that page scroll to **Private keys** → **Generate a private key**.
+
+   You do not create this file — GitHub generates the key pair, keeps the public half,
+   and sends you the private half as a download. It lands in `~/Downloads` named
+   `<app-slug>.<date>.private-key.pem`, for example
+   `care-agents.2026-12-24.private-key.pem`.
+
+   **It is shown once.** There is no way to download it again. If you lose it, generate
+   another and delete the old one from that same page — an App may hold several keys and
+   any of them works, which is also why a forgotten key is a live credential.
+7. **Install App** → select the repositories it governs. Start with `ai_agents` only.
 
 Give it no permission it does not need. This account can write to your repositories and
 its comments carry your organisation's name.
@@ -36,17 +46,39 @@ its comments carry your organisation's name.
 
 On each governed repository, or once at the organisation:
 
+First check the downloaded key is intact. A truncated or re-saved `.pem` is a common
+cause of a confusing auth failure later:
+
 ```bash
-gh secret set AGENT_APP_ID          --repo care-ecosystem/ai_agents --body "123456"
-gh secret set AGENT_APP_PRIVATE_KEY --repo care-ecosystem/ai_agents < app-key.pem
+KEY=~/Downloads/care-agents.*.private-key.pem
+head -1 $KEY     # -----BEGIN RSA PRIVATE KEY-----
+openssl rsa -in $KEY -noout -check    # RSA key ok
+```
+
+If `head` shows anything else, or `openssl` complains, download a fresh key rather than
+trying to repair it.
+
+Then set the three secrets. The private key is passed as a **file**, not a string — it is
+multi-line and must include the `BEGIN`/`END` lines:
+
+```bash
+gh secret set AGENT_APP_ID            --repo care-ecosystem/ai_agents --body "1234567"
+gh secret set AGENT_APP_PRIVATE_KEY   --repo care-ecosystem/ai_agents < $KEY
 gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo care-ecosystem/ai_agents
 ```
 
 `CLAUDE_CODE_OAUTH_TOKEN` is the same secret `care_ci` already uses. Get one with
-`claude setup-token`.
+`claude setup-token`, which prints a token to paste at the prompt.
 
-Delete the `.pem` from your machine afterwards. It is a credential that can write to
-your repositories.
+**Then delete the key file.** It can write to your repositories, and `~/Downloads` is a
+poor place to keep that:
+
+```bash
+rm $KEY
+```
+
+Deleting it locally is safe — the secret is already stored in GitHub, and if you ever
+need the key again you generate a new one rather than recovering this one.
 
 ## 3. The model variable
 

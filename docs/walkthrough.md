@@ -104,8 +104,12 @@ never start. The pipeline would look like it worked and silently stop.
 6. **Where can this GitHub App be installed?** → *Only on this account*.
 7. **Create GitHub App**.
 8. On the next page note the **App ID** (a 6–7 digit number near the top).
-9. Scroll to **Private keys** → **Generate a private key**. A `.pem` downloads. Treat it
-   as a password.
+9. Scroll to **Private keys** → **Generate a private key**.
+
+   GitHub generates the key pair and downloads the private half — you do not create this
+   file. It arrives as `~/Downloads/<app-slug>.<date>.private-key.pem`. **It is shown
+   once**; if you lose it, generate another and delete the old one from the same page.
+   Treat it as a password.
 10. Left sidebar → **Install App** → **Install** next to `care-ecosystem` →
     **Only select repositories** → choose **`ai_agents`** → **Install**.
 
@@ -129,9 +133,22 @@ every repository in the organisation — go back and narrow it to `ai_agents`.
 
 ## Step 6 — Store the credentials
 
+Check the key is intact first — a truncated `.pem` fails later in a confusing way:
+
+```
+$ KEY=~/Downloads/care-agents.*.private-key.pem
+$ head -1 $KEY
+
+    -----BEGIN RSA PRIVATE KEY-----
+
+$ openssl rsa -in $KEY -noout -check
+
+    RSA key ok
+```
+
 ```
 $ gh secret set AGENT_APP_ID --repo care-ecosystem/ai_agents --body "1234567"
-$ gh secret set AGENT_APP_PRIVATE_KEY --repo care-ecosystem/ai_agents < ~/Downloads/care-agents.*.pem
+$ gh secret set AGENT_APP_PRIVATE_KEY --repo care-ecosystem/ai_agents < $KEY
 $ claude setup-token          # prints a token; copy it
 $ gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo care-ecosystem/ai_agents
 $ gh variable set AGENT_MODEL --repo care-ecosystem/ai_agents --body "claude-sonnet-5"
@@ -139,7 +156,7 @@ $ gh variable set AGENT_MODEL --repo care-ecosystem/ai_agents --body "claude-son
 
 **Then delete the key file** — it can write to your repositories:
 ```
-$ rm ~/Downloads/care-agents.*.pem
+$ rm $KEY
 ```
 
 **Check it:**
