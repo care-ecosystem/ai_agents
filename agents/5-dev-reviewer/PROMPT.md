@@ -88,7 +88,7 @@ Severity, and only these three:
 - **Convention** — it works, but diverges from how this codebase does things.
 - **Polish** — worth doing, blocks nothing.
 
-Then post one summary comment:
+Then post one summary comment. **Every heading below appears, even if the answer is "none"** — a dropped heading reads as "considered and found nothing", which is not what happened:
 
 ### Verdict
 One line: is this mergeable once the Broken findings are addressed?

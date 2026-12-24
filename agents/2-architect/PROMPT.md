@@ -40,7 +40,9 @@ A design that has not answered these has not been designed, whichever option it 
 
 ## Post one comment with exactly three options
 
-Use these headings. Three options, no more, no fewer. If two of them collapse into the
+Use these headings, in this order. **Do not omit one** — if a heading does not apply, keep it
+and say why in a single line. A dropped heading reads as "considered and found nothing", which
+is not what happened. Three options, no more, no fewer. If two of them collapse into the
 same design, you have not found three — go back and find a genuinely different axis
 (buy vs build, sync vs async, store vs derive, core vs plugin).
 
@@ -82,8 +84,18 @@ option — not whether it is "handled":
 | 100× the expected row count | | | |
 | a deployment with different regulatory requirements | | | |
 
-Rows that genuinely do not apply get "n/a" and a four-word reason. Rows you did not check
-get "not checked". Do not write "handled" anywhere in this table.
+**These seven rows are fixed. Reproduce all of them, in this order, whatever the subject.**
+They are not suggestions and they are not a starting point to adapt — they are the specific
+failures this platform actually suffers, and the one that looks least relevant is usually the
+one that bites. A row that genuinely does not apply gets "n/a" and a four-word reason. A row you
+did not check gets "not checked". Both are fine; replacing a row is not.
+
+Then, **below the seven**, add any rows the subject deserves. That is where domain-specific
+stresses belong — a missing CLI dependency, a 50-repo list, an unavailable vendor. Add as many
+as are useful.
+
+Do not write "handled" anywhere in this table. It is the word that lets a design pass review
+without being reviewed.
 
 ### Recommendation
 One paragraph: which option, and the single constraint that decides it. You are

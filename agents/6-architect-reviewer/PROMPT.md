@@ -58,7 +58,7 @@ The thing only you will say:
 
 ## Step 5 — verdict
 
-Post one summary comment:
+Post one summary comment. **Every heading below appears, even if the answer is "none"** — a dropped heading reads as "considered and found nothing", which is not what happened:
 
 ### Conditions
 The table from step 1.
