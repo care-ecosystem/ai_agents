@@ -5,18 +5,17 @@
 Rewritten whenever something material changes. If the date below is stale, trust the
 repository over this page and say so.
 
-**As of 2026-12-24, 08:30 UTC.**
+**As of 2026-12-24, 08:20 UTC.**
 
 ---
 
 ## In one paragraph
 
-The control plane is built, on `main`, and CI is green. The GitHub App, secrets and labels
-are configured, and a real agent has run end to end against a real issue — it cost eight
-cents and took 11 turns. **It has not yet produced usable output**: the one open bug is
-that a stage can finish cleanly and publish nothing. Detection for that is now in the
-engine; the fix that should stop it happening is written but unverified. Nothing has been
-evaluated for quality, and no agent has written a line of code.
+**Stage 1 works end to end.** It read issue #2, wrote a requirement under all seven
+required headings, and posted it as a dry-run comment without moving any label — run
+51543965494, about `$0.15`. No bugs are open. What remains is the part that takes time and
+judgment: the output has two clear quality-gate failures, stages 2–6 have never produced
+anything, and nothing has been evaluated. No agent has written a line of code.
 
 ## What is done
 
@@ -27,11 +26,12 @@ evaluated for quality, and no agent has written a line of code.
 | Setup | GitHub App `care-agents` (App ID 6374971) installed on `care-ecosystem/ai_agents`, 3 secrets, `AGENT_MODEL` |
 | Labels | 12 `agent:*` labels created |
 | Sandbox | Issue [#2](https://github.com/care-ecosystem/ai_agents/issues/2) "Label sync is all-or-nothing" |
-| First agent run | Reached the model, 11 turns, `$0.08`, `subtype: success` |
+| **Stage 1, working** | Posted a requirement to issue [#2](https://github.com/care-ecosystem/ai_agents/issues/2) — seven headings, dry-run prefixed, no labels moved |
 
 ## What is not done
 
-- **No stage has produced output a person can read.** See [BUG-0008](../bugs/BUG-0008-agent-output-discarded.md).
+- **Stage 1's output does not yet pass its own quality gates.** Two failures, below.
+- **Stages 2–6 have never produced output.** Only stage 1 has run.
 - **No prompt has been tuned.** Roadmap phase 3 — the bulk of the remaining work.
 - **No agent has written code.** Stages 4–6 have never run.
 - **Nothing is evaluated.** The golden sets in each `SPEC.md` do not exist; every quality
@@ -41,11 +41,28 @@ evaluated for quality, and no agent has written a line of code.
 
 ## Open bugs
 
-| | | Severity |
-|---|---|---|
-| [BUG-0008](../bugs/BUG-0008-agent-output-discarded.md) | A stage can finish clean and publish nothing | 🔴 High |
+**None.** Nine found and closed today, all in the plumbing rather than the agents. Full
+list and the convention: [bugs/](../bugs/README.md).
 
-Seven closed today. Full list and the convention: [bugs/](../bugs/README.md).
+## The first real output, assessed
+
+[Issue #2's comment](https://github.com/care-ecosystem/ai_agents/issues/2), marked against
+`agents/1-product-owner/SPEC.md` §7:
+
+| Gate | |
+|---|---|
+| All seven headings present | ✅ |
+| Posted as a comment, `DRY RUN` prefixed, no labels moved | ✅ |
+| Acceptance criteria include a failure path | ⚠️ one, thin — "handles gracefully if `gh label view` returns unexpected output" |
+| **Names which rung of the cheapest-yes ladder it landed on** | ❌ **not stated at all** |
+| **No implementation detail** | ❌ acceptance criteria 1 and 2 name `gh label edit` — that is stage 2's job |
+
+Two clear failures. Both are prompt problems, not model problems: the cheapest-yes ladder
+is step 1 of the prompt and the agent skipped straight past it, and the boundary against
+implementation detail is stated in the Boundaries section at the end, where it is easy to
+lose. **This is exactly what phase 3 is for** — the first tuning pass should make step 1's
+output mandatory in the comment and move the no-implementation rule next to the
+acceptance-criteria heading.
 
 ---
 
@@ -91,22 +108,23 @@ agents. Worth skimming for whether the class of mistake concerns you.
 
 ## What to do next
 
-**Now, free:** nothing outstanding.
+**1. Read the comment on issue #2** and decide whether you agree with the assessment
+above. That judgement is yours, not mine, and it sets the bar for every stage after it.
 
-**Next, costs ~$0.10:** re-run stage 1 and see whether it posts.
+**2. Fix the two gate failures in `agents/1-product-owner/PROMPT.md`**, then re-run:
 
 ```bash
 gh workflow run pipeline.yml --repo care-ecosystem/ai_agents \
   -f stage=1-product-owner -f issue_number=2 -f model=claude-haiku-4-5
-gh run watch --repo care-ecosystem/ai_agents
-gh issue view 2 --repo care-ecosystem/ai_agents --comments
 ```
 
-A comment prefixed `**DRY RUN**` means BUG-0008's fix holds and phase 3 can start. No
-comment means the job now fails loudly instead of lying, and the prompt needs more work.
+About `$0.15` a run. Repeat until the output passes on three different issues with no
+edits in between.
 
-**Then:** [roadmap.md](../docs/roadmap.md) phase 3 — tune stages 1, 2 and 3 in dry run
-until each meets its own `SPEC.md` quality gates on three different issues.
+**3. Then stage 2**, which has never run. It needs stage 1's comment on the issue, which
+now exists — so it can be dispatched directly.
+
+Full plan: [roadmap.md](../docs/roadmap.md) phase 3.
 
 ---
 
@@ -114,8 +132,8 @@ until each meets its own `SPEC.md` quality gates on three different issues.
 
 | | |
 |---|---|
-| Spent so far | about `$0.25` across four agent runs |
-| A stage-1 run on Haiku | `$0.08` |
+| Spent so far | about `$0.55` across six agent runs, most of it on failures |
+| A stage-1 run on Haiku | `$0.08` clean, `$0.18` when it thrashed on denied tools |
 | A full six-stage pass, estimated | 150k–400k tokens — **arithmetic, not observation** |
 
 `dry_run: true` is on for this repo. Agents post but change no labels, so nothing chains.
@@ -128,9 +146,11 @@ The plumbing is in reasonable shape and is now defended by tests that have each 
 watched to fail. Eight bugs in a day is not alarming for this kind of work — all were in
 the harness, several were only findable by running it, and each left a test behind.
 
-What is not yet known is the thing that matters: **whether these agents produce work worth
-reading.** No evidence either way exists. The first stage-1 output will be the first data
-point, and one data point on a sandbox issue is not much. Treat any claim about agent
+There is now one data point on the thing that matters: stage 1's output is **structurally
+correct and substantively mediocre**. It followed the format and skipped the step that
+makes the stage worth having — asking whether the thing needs building at all. That is a
+fixable prompt problem and a fair result for a first run on Haiku, but it is one data
+point on one sandbox issue, and it should not be read as more. Treat any claim about agent
 quality — including the success criteria written into the specs — as a target until a
 golden set says otherwise.
 

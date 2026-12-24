@@ -1,7 +1,6 @@
 # BUG-0008 · A stage's output is discarded — the run goes green and nothing is posted
 
-**State:** 🟡 **WORKAROUND** 2026-12-24 — detection fixed in the engine; the prompt
-change that should stop it happening is not yet re-verified ·
+**State:** 🟢 **FIXED** 2026-12-24 — verified ·
 **Severity: High** · **Found** 2026-12-24 · **Affects:** every stage on a manual run
 
 ## What happens
@@ -88,10 +87,14 @@ where a silent stage is otherwise invisible.
 This makes the failure loud. It does not make it stop happening — that depends on the
 prompt change above, which is unverified.
 
-## Still open
+## Verified
 
-- The prompt fix is unverified. The next stage-1 run is the test.
-- A remaining option if the prompt proves unreliable: have the engine read the action's
-  `claude-execution-output.json` and post the final message itself. That would make
-  publishing structural rather than instructed, and is the right answer if a model ever
-  again decides its reply was enough.
+Run 51543965494: stage 1 posted a comment to issue #2, prefixed `**DRY RUN**`, changing no
+labels. Comment count 0 → 1.
+
+It took two attempts. The first prompt fix told stages to write a file first, which five of
+six cannot do — [BUG-0009](./BUG-0009-contract-told-stages-to-write-files.md).
+
+If a model ever again decides its reply was enough, the structural answer is to have the
+engine read the action's `claude-execution-output.json` and post the final message itself.
+Not needed yet; `verify_posted.py` will say loudly if it becomes needed.
