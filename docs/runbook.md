@@ -19,6 +19,13 @@ leave a branch behind; delete it.
 
 In order of likelihood:
 
+0. **The run shows `startup_failure` with no log.** A secret the engine needs is
+   missing. GitHub kills a run at startup when `secrets: inherit` cannot satisfy a
+   required secret, and it produces no annotation, no job and no log to read — the least
+   diagnosable failure it has. The engine now declares its secrets optional and checks
+   them in a first step instead, so this should present as a named error naming the
+   missing secret. If you still see a bare `startup_failure`, the workflow file itself is
+   invalid: run `actionlint` locally.
 1. **The label was applied by `GITHUB_TOKEN`, not the App.** The symptom is exact:
    stage ① runs and finishes, and stage ② never starts. Check `AGENT_APP_ID` and
    `AGENT_APP_PRIVATE_KEY`, and check the App is installed on that repository.

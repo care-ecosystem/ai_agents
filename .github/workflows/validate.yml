@@ -22,6 +22,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet pyyaml
+      - name: Lint the workflow files
+        uses: raven-actions/actionlint@v2
       - name: Self-test
         run: ./scripts/selftest.sh
       - name: Print the state machine

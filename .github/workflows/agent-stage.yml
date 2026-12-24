@@ -38,12 +38,16 @@ on:
         type: string
         default: ''
     secrets:
+      # Deliberately not `required: true`. A required secret that is absent
+      # makes the run fail at startup with no annotation, no log and no job --
+      # the least diagnosable failure GitHub produces. Declared optional, the
+      # preflight step below names exactly which one is missing.
       CLAUDE_CODE_OAUTH_TOKEN:
-        required: true
+        required: false
       AGENT_APP_ID:
-        required: true
+        required: false
       AGENT_APP_PRIVATE_KEY:
-        required: true
+        required: false
 
 # One pipeline run per issue at a time. Two stages acting on the same issue
 # would race on the label and the state block. Never cancel: a half-finished
