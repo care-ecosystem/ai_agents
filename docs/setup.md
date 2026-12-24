@@ -1,5 +1,9 @@
 # Setup
 
+> Reference for the four things that must exist. If you want a linear path with the
+> expected output at each step, read [walkthrough.md](./walkthrough.md) instead — it
+> covers all of this in order and says what to do when a step misbehaves.
+
 Four things, once. The pipeline refuses to run with a named error if any is missing,
 rather than running half-configured.
 

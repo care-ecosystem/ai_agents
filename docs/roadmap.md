@@ -6,6 +6,9 @@ token, and every agent runs in dry run before any of them can move state.
 
 Updated 2026-12-24. Phases 0 and 1 done; phase 2 is next.
 
+This is the plan at phase level. For the commands, see
+[walkthrough.md](./walkthrough.md).
+
 ---
 
 ## ✅ Phase 0 — Scaffold
