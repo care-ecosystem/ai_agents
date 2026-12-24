@@ -38,7 +38,7 @@ repos:
   # against this repo's own code.
   care-ecosystem/ai_agents:
     gate: human-gated
-    dry_run: false
+    dry_run: true
     max_iterations: 2
     # Commands stage 4 must run and report honestly before opening a PR.
     verify:
