@@ -5,16 +5,16 @@
 Rewritten whenever something material changes. If the date below is stale, trust the
 repository over this page and say so.
 
-**As of 2026-12-24, 09:05 UTC.**
+**As of 2026-12-24, 10:10 UTC.**
 
 ---
 
 ## In one paragraph
 
-**The agents now have CARE rules — but they have not read them yet.** The consolidated per-role
-rulesets are written and the pipeline is wired to load them; two manual steps stand between here
-and proving it changed anything. Before this, `grep -ci care` across all six stage prompts
-returned 0 six times.
+**The agents now read the CARE rules.** Confirmed on run 51561748210:
+`::notice::CARE rules loaded: .rules/care_all_skills/references/product-owner.md`, and stage 1's
+output changed because of it — it now names which rung of the cheapest-yes ladder it landed on,
+which is the step that makes the role worth having and which it previously skipped entirely.
 
 **Stage 1 works end to end.** It read issue #2, wrote a requirement under all seven
 required headings, and posted it as a dry-run comment without moving any label — run
@@ -35,23 +35,12 @@ anything, and nothing has been evaluated. No agent has written a line of code.
 | Sandbox | Issue [#2](https://github.com/care-ecosystem/ai_agents/issues/2) "Label sync is all-or-nothing" |
 | **Stage 1, working** | Posted a requirement to issue [#2](https://github.com/care-ecosystem/ai_agents/issues/2) — seven headings, dry-run prefixed, no labels moved |
 
-## Blocked on you — two manual steps
-
-Neither can be scripted, and nothing downstream works until both are done.
-
-1. **Merge [my_skills PR #1](https://github.com/jagankumar-egov/my_skills/pull/1).** The pipeline
-   reads `rules_ref: main`, so the rulesets have to be there.
-2. **Install the `care-agents` App on `jagankumar-egov/my_skills`** —
-   https://github.com/settings/apps/care-agents/installations → add that repository. Contents:
-   read is enough. Without it the rules checkout 404s, the engine warns, and every stage silently
-   falls back to its generic prompt.
-
-Then the verification below is a single command.
-
 ## What is not done
 
-- **The rules have never reached a model.** Written, wired, unproven.
-- **Stage 1's output does not yet pass its own quality gates.** Two failures, below.
+- **The CARE rules have not been tested on CARE work.** See the caveat below — this matters more
+  than it sounds.
+- **Stage 1 still leaks implementation detail** into its acceptance criteria.
+- **Stages 2–6 have never produced output.**
 - **Stages 2–6 have never produced output.** Only stage 1 has run.
 - **No prompt has been tuned.** Roadmap phase 3 — the bulk of the remaining work.
 - **No agent has written code.** Stages 4–6 have never run.
@@ -64,6 +53,27 @@ Then the verification below is a single command.
 
 **None.** Nine found and closed today, all in the plumbing rather than the agents. Full
 list and the convention: [bugs/](../bugs/README.md).
+
+## Before and after the rulesets
+
+Both runs are on issue #2, stage 1, Haiku. Marked against `agents/1-product-owner/SPEC.md` §7.
+
+| Gate | Before | After |
+|---|---|---|
+| All seven headings | ✅ | ✅ (plus a Context section naming what documentation it found) |
+| **Names the cheapest-yes rung** | ❌ absent | ✅ "Rung 4 — new code. Rungs 1–3 ruled out…" |
+| Instance-level vs facility-level | ❌ absent | ➖ correctly judged not applicable, and said why |
+| No implementation detail | ❌ | ❌ still names `gh label edit` in the criteria |
+| Cost / turns | $0.08, 11 turns | $0.18, 17 turns — it reads three rule files now |
+
+**The caveat that matters more than the table.** `ai_agents` is not a CARE repo, and the agent
+worked that out for itself: *"`.rules/` exists but contains CARE-specific guidance not applicable
+here (this is infrastructure code, not clinical)."* That is the right call — instance-vs-facility
+scoping is meaningless for a shell script — and it is good judgment rather than a miss.
+
+But it means **this run proves the plumbing, not the rules.** Whether the CARE rulesets improve
+CARE work is still unmeasured, and a sandbox issue in a control-plane repo cannot measure it. The
+real test is an issue in `care` or a `care_*` plugin.
 
 ## The first real output, assessed
 
