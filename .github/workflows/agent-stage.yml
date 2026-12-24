@@ -65,10 +65,30 @@ jobs:
       id-token: write
     steps:
 
-      # A token the agents act as. The default GITHUB_TOKEN cannot do this job:
-      # events it raises do not trigger other workflows, so a label it adds
-      # would never fire the next stage and the pipeline would stall silently
-      # after stage 1.
+      # Checked here rather than declared `required:` under workflow_call. A
+      # required secret that is absent makes the run die at startup with no
+      # job, no log and no annotation -- the least diagnosable failure GitHub
+      # produces. This names what is missing instead.
+      - name: Check credentials are present
+        env:
+          HAS_APP_ID: ${{ secrets.AGENT_APP_ID != '' }}
+          HAS_APP_KEY: ${{ secrets.AGENT_APP_PRIVATE_KEY != '' }}
+          HAS_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          missing=()
+          [ "$HAS_APP_ID"  = "true" ] || missing+=(AGENT_APP_ID)
+          [ "$HAS_APP_KEY" = "true" ] || missing+=(AGENT_APP_PRIVATE_KEY)
+          [ "$HAS_OAUTH"   = "true" ] || missing+=(CLAUDE_CODE_OAUTH_TOKEN)
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing secret(s): ${missing[*]}"
+            echo "::error::Set them on this repository or at the organisation -- docs/setup.md step 2."
+            echo "::error::Without AGENT_APP_ID and AGENT_APP_PRIVATE_KEY the stages cannot chain:"
+            echo "::error::the default GITHUB_TOKEN raises no events, so a label it adds never"
+            echo "::error::fires the next stage."
+            exit 1
+          fi
+          echo "::notice::All three credentials present."
+
       # GitHub expressions have no split(), so owner/name are separated here
       # rather than inline. Scoping the token to exactly the target repository
       # is the main thing limiting what a misbehaving stage can reach.
@@ -80,6 +100,10 @@ jobs:
           echo "owner=${TARGET%%/*}" >> "$GITHUB_OUTPUT"
           echo "name=${TARGET##*/}"  >> "$GITHUB_OUTPUT"
 
+      # The identity the agents act as. The default GITHUB_TOKEN cannot do this
+      # job: events it raises do not trigger other workflows, so a label it
+      # added would never fire the next stage and the pipeline would stall
+      # silently after stage 1.
       - name: Mint the agent token
         id: token
         uses: actions/create-github-app-token@v2
