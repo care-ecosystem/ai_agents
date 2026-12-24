@@ -19,10 +19,15 @@ on:
   pull_request_target:
     types: [labeled]
 
+# A called workflow's permissions are capped by its caller's. The engine's job
+# asks for id-token: write (the Claude action's GitHub App auth needs it), so
+# granting less here kills the run at startup -- no job, no log, no annotation.
+# scripts/check_permissions.py keeps this a superset.
 permissions:
   contents: read
   issues: write
   pull-requests: write
+  id-token: write
 
 jobs:
 

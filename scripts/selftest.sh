@@ -60,6 +60,10 @@ else
 fi
 
 echo
+echo "Callers grant what the engine needs"
+check "caller permissions cover the engine job" python3 scripts/check_permissions.py
+
+echo
 echo "Triggers resolve"
 t(){ local d="$1" want="$2"; shift 2
   got=$(env "$@" python3 scripts/resolve_trigger.py 2>/dev/null | grep '^stage=')
