@@ -52,6 +52,23 @@ repos:
       - python3 scripts/validate.py
     notes: Control plane and sandbox. Agents may modify scripts/ and docs/ here.
 
+  # First real CARE repo. A backend plugin: patient data, so the gate stays
+  # human and the caps stay low. Its own CLAUDE.md is authoritative over
+  # anything in the rulesets -- the agents are told that.
+  care-ecosystem/care_radiology_test:
+    gate: human-gated
+    dry_run: true
+    max_iterations: 1
+    max_diff_lines: 800
+    verify:
+      - make lint
+      - make test
+    notes: >-
+      CARE radiology plugin (test copy). care_ci already reviews PRs here using
+      care-ecosystem/care_reviewer; this pipeline is additive and must not be
+      confused with it. Consider pointing rules_repo at care_reviewer for this
+      repo once the two rule sets are reconciled.
+
   # --- Examples. Uncomment and adapt; neither is governed until its caller
   # --- workflow is committed to the target repo.
   #
