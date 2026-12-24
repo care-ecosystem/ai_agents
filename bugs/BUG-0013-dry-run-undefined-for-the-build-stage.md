@@ -54,9 +54,19 @@ the problem.
 This also makes a dry run of stage 4 genuinely useful rather than merely safe: a plan naming
 files and tests is the right thing for a human to read before trusting the stage with a commit.
 
-## Still weaker than it should be
+## Made structural, not just instructed
 
-This is an instruction, and stage 4 holds `Write`, `Edit` and `Bash(git:*)` — nothing
-*structurally* prevents it writing during a dry run. A stronger fix would drop the write tools
-from the allowlist when `dry_run` is true, which `scripts/stage_env.py` is already the right
-place to do. Worth doing before stage 4 runs against any repository that matters.
+The instruction above is a request, and dry run is the mode people tune prompts in — which is
+exactly when a prompt is least trustworthy. So `scripts/stage_env.py` now **withholds the write
+tools entirely** when `dry_run` is set:
+
+```
+::notice::Dry run: withheld Write, Edit, Bash(git:*), Bash(gh pr create:*) from 4-senior-dev.
+          It can read and comment, and cannot change the repository.
+```
+
+The stage keeps everything it needs to read the repo and post its plan. It cannot write a file,
+make a commit, or open a pull request, whatever the prompt says or fails to say.
+
+Both halves are tested: the self-test asserts stage 4 **can** write with `dry_run` off and
+**cannot** with it on, restoring the config either way.

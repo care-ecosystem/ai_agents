@@ -52,12 +52,26 @@ for s in 1-product-owner 2-architect 3-senior-architect 5-dev-reviewer 6-archite
     ok "$s cannot write"
   fi
 done
-if STAGE=4-senior-dev TARGET=care-ecosystem/ai_agents python3 scripts/stage_env.py 2>/dev/null \
-   | grep '^tools=' | grep -qE '(,|=)Write(,|$)'; then
-  ok "4-senior-dev can write"
-else
-  bad "4-senior-dev cannot write, but must"
-fi
+# Stage 4's write access depends on dry_run, so assert both halves of that
+# contract rather than one. Config is restored either way.
+RBAK=$(mktemp); cp config/repos.yml "$RBAK"
+setdry(){ python3 -c "
+import yaml,sys
+d=yaml.safe_load(open('config/repos.yml'))
+d['repos']['care-ecosystem/ai_agents']['dry_run'] = sys.argv[1]=='true'
+yaml.safe_dump(d, open('config/repos.yml','w'), sort_keys=False)" "$1"; }
+canwrite(){ STAGE=4-senior-dev TARGET=care-ecosystem/ai_agents python3 scripts/stage_env.py 2>/dev/null \
+  | grep '^tools=' | grep -qE '(,|=)Write(,|$)'; }
+
+setdry false
+canwrite && ok "4-senior-dev can write when dry_run is off" \
+         || bad "4-senior-dev cannot write with dry_run off, but must"
+
+setdry true
+canwrite && bad "4-senior-dev can still write during a dry run -- see bugs/BUG-0013" \
+         || ok "4-senior-dev cannot write during a dry run"
+
+cp "$RBAK" config/repos.yml; rm -f "$RBAK"
 
 echo
 echo "Callers grant what the engine needs"

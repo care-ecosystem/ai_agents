@@ -43,6 +43,20 @@ def main():
     # to read the repository it is reasoning about.
     tools = list(dict.fromkeys(list(d["base_tools"]) + list(s.get("tools") or [])))
 
+    # In a dry run, take away the ability to write rather than asking for
+    # restraint. The prompt also says not to, but the prompt is a request and
+    # this is a control -- and dry run is the mode people tune prompts in,
+    # which is exactly when a prompt is least trustworthy. See bugs/BUG-0013.
+    if r.get("dry_run"):
+        blocked = {"Write", "Edit", "NotebookEdit"}
+        removed = [t for t in tools if t in blocked or t.startswith("Bash(git")
+                   or t.startswith("Bash(gh pr create")]
+        if removed:
+            tools = [t for t in tools if t not in removed]
+            print(f"::notice::Dry run: withheld {', '.join(removed)} from {stage}. "
+                  f"It can read and comment, and cannot change the repository.",
+                  file=sys.stderr)
+
     out = {
         "tools": ",".join(tools),
         "max_turns": s.get("max_turns", d["max_turns"]),
