@@ -5,11 +5,15 @@
 Rewritten whenever something material changes. If the date below is stale, trust the
 repository over this page and say so.
 
-**As of 2026-12-24, 10:10 UTC.**
+**As of 2026-12-24, 14:45 UTC.**
 
 ---
 
 ## In one paragraph
+
+**Stages 1, 2 and 3 now run and produce output worth reading.** Four more bugs found and fixed
+in this pass, three of them the same shape. Stages 4, 5 and 6 have still never run, and stage 4
+is the one that writes code.
 
 **The agents now read the CARE rules.** Confirmed on run 51561748210:
 `::notice::CARE rules loaded: .rules/care_all_skills/references/product-owner.md`, and stage 1's
@@ -51,8 +55,32 @@ anything, and nothing has been evaluated. No agent has written a line of code.
 
 ## Open bugs
 
-**None.** Nine found and closed today, all in the plumbing rather than the agents. Full
-list and the convention: [bugs/](../bugs/README.md).
+**None.** Thirteen found and closed today. Full list: [bugs/](../bugs/README.md).
+
+**Four of them share one shape**, and it is the thing to watch for from here:
+[BUG-0009](../bugs/BUG-0009-contract-told-stages-to-write-files.md),
+[BUG-0011](../bugs/BUG-0011-ladder-had-no-heading-to-live-under.md),
+[BUG-0012](../bugs/BUG-0012-prescribed-checklist-silently-replaced.md) and the stage-3 repeat —
+**the agent produces something plausible instead of the thing it was asked for, and the output
+looks complete either way.** Stage 2 wrote a full seven-row stress table containing none of the
+seven prescribed rows. Stage 1 dropped the cheapest-yes ladder entirely. None was visible by
+reading the output on its own merits; each needed the output compared against the instruction,
+line by line.
+
+That comparison is what the `SPEC.md` quality gates are for, and it is the part of tuning that
+cannot be delegated or skipped.
+
+## What stage 2 and 3 produce now
+
+**Stage 2** — all seven prescribed stress rows, each `n/a` with a reason where it does not apply,
+plus four domain-specific rows added below them. `Unknowns` present.
+
+**Stage 3** — audits stage 2, verifies two stress rows against the code, and writes a plain
+"For the human" section that names a concrete risk and what to look at. **It did not apply the
+human gate**, which is the invariant that matters most.
+
+Both still need tuning against their `SPEC.md` gates on more than one issue before they are
+trusted.
 
 ## Before and after the rulesets
 
