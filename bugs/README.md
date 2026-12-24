@@ -41,13 +41,14 @@ Copy the shape of any existing file. The four sections that are not optional:
 
 ## Open
 
-None.
+| | Bug | Severity | Where |
+|---|---|---|---|
+| [BUG-0016](./BUG-0016-private-control-plane-not-callable.md) | **A public repo cannot call a private control plane** — and the real CARE repos are all public | 🔴 **Critical** | every public target |
 
 ## Closed
 
 | | Bug | Fixed |
 |---|---|---|
-| [BUG-0016](./BUG-0016-private-control-plane-not-callable.md) | The private control plane's reusable workflow was callable by nothing — every other repo died at startup | 2026-12-24 |
 | [BUG-0015](./BUG-0015-control-plane-token-scoped-to-target.md) | The control plane could only be read when it *was* the target — so the pipeline worked on exactly one repo | 2026-12-24 |
 | [BUG-0014](./BUG-0014-dry-run-notice-buried-at-the-end.md) | Stage 4's dry run correctly wrote nothing, and also published nothing — the notice was last, after its own contradiction | 2026-12-24 |
 | [BUG-0013](./BUG-0013-dry-run-undefined-for-the-build-stage.md) | Dry run told stage 4 to "post your output as normal" — whose output is a branch and a pull request | 2026-12-24 |
