@@ -156,17 +156,42 @@ jobs:
           TARGET: ${{ inputs.target_repo }}
         run: python3 .control/scripts/stage_env.py >> "$GITHUB_OUTPUT"
 
-      # Optional richer judgment, the care_ci CARE_RULES_REPO indirection.
+      # The rules repo needs its OWN token. create-github-app-token mints a
+      # token for one installation, and the one above is scoped to the target
+      # repo's owner -- so it cannot read a rules repo under a different
+      # account however the App is installed there. See bugs/BUG-0010.
+      - name: Split the rules repository
+        if: steps.cfg.outputs.rules_repo != ''
+        id: rulestgt
+        env:
+          RULES: ${{ steps.cfg.outputs.rules_repo }}
+        run: |
+          echo "owner=${RULES%%/*}" >> "$GITHUB_OUTPUT"
+          echo "name=${RULES##*/}"  >> "$GITHUB_OUTPUT"
+
+      # Read-only, and scoped to exactly this one repository.
+      - name: Mint the rules token
+        if: steps.cfg.outputs.rules_repo != ''
+        id: rulestoken
+        continue-on-error: true
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          owner: ${{ steps.rulestgt.outputs.owner }}
+          repositories: ${{ steps.rulestgt.outputs.name }}
+          permission-contents: read
+
       # Best-effort: a missing rules repo annotates and the prompts still run.
       - name: Check out the rules repo
-        if: steps.cfg.outputs.rules_repo != ''
+        if: steps.cfg.outputs.rules_repo != '' && steps.rulestoken.outputs.token != ''
         continue-on-error: true
         uses: actions/checkout@v6
         with:
           repository: ${{ steps.cfg.outputs.rules_repo }}
           ref: ${{ steps.cfg.outputs.rules_ref }}
           path: .rules
-          token: ${{ steps.token.outputs.token }}
+          token: ${{ steps.rulestoken.outputs.token }}
           persist-credentials: false
 
       - name: Confirm the rules arrived
@@ -177,8 +202,10 @@ jobs:
             echo "::notice::CARE rules loaded: $F"
           else
             echo "::warning::No rules at $F. The stage will run on its generic prompt"
-            echo "::warning::alone and will not know any CARE-specific rule. Check the"
-            echo "::warning::agent GitHub App is installed on ${{ steps.cfg.outputs.rules_repo }}."
+            echo "::warning::alone and will not know any CARE-specific rule."
+            echo "::warning::Check: (1) the App is installed on ${{ steps.cfg.outputs.rules_repo }}"
+            echo "::warning::as its own installation -- the target repo's token cannot read it;"
+            echo "::warning::(2) the 'Mint the rules token' step above succeeded."
           fi
 
       # Keep our scaffolding out of the target repo's git status, so stage 4
