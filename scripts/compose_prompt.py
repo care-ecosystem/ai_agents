@@ -93,6 +93,18 @@ def main():
 
     text += "\n".join(footer) + "\n"
 
+    # A dry-run notice at the end of a 15,000-character prompt is in the weakest
+    # position it could occupy -- it has to override everything above it, and for
+    # stage 4 "everything above it" is detailed instructions to open a pull
+    # request. Stage 4's first dry run created nothing (good) and published
+    # nothing (bad). Lead with it as well. See bugs/BUG-0014.
+    if os.environ.get("DRY_RUN") == "true":
+        banner = (
+            "> **THIS IS A DRY RUN.** Read the note at the very end of this prompt "
+            "before you do anything. It changes what you are being asked to "
+            "produce, and it overrides the instructions in between.\n\n---\n\n")
+        text = banner + text
+
     tmp = os.environ.get("RUNNER_TEMP")
     if tmp:
         pathlib.Path(tmp, "agent-prompt.md").write_text(text)
