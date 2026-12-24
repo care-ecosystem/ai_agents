@@ -109,7 +109,24 @@ clinical lead:", "for whoever owns deployments:"). Do not fill these in yourself
 open question blocks the whole thing — the requirement cannot be designed without it —
 say so in one line at the top of this section.
 
-## Step 4 — move the label
+## Step 4 — check your own criteria before posting
+
+Re-read each acceptance criterion and strike out any that names a mechanism rather than an
+outcome. For each one ask literally: **could a developer satisfy this while building it a
+completely different way?** If no, you have written a design decision and taken it away from
+stage 2.
+
+Mechanisms to look for in your own text: a flag name, a command name, a file path, a function
+or class name, an exit code, a library, a data format you were not told to use.
+
+Some of these are legitimate when the issue itself specifies them — an existing file the feature
+must read, a format a third party requires. Keep those, and say in the criterion that it is a
+given rather than your choice.
+
+This is one pass over what you already wrote. It usually removes two or three words from a
+handful of lines, and those words are the ones that would otherwise constrain the design.
+
+## Step 5 — move the label
 
 ```bash
 gh issue edit "$ISSUE_NUMBER" --repo "$TARGET_REPO" \
