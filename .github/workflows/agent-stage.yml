@@ -242,6 +242,19 @@ jobs:
           echo "::error::config/stages.yml), the timeout was hit, or authentication failed."
           exit 1
 
+      # Runs in dry run too -- in that mode publishing a comment is the entire
+      # point of the run, and nothing else would notice its absence.
+      - name: Verify the stage published something
+        if: always() && steps.guard.outputs.run == 'true' && steps.agent.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          TARGET: ${{ inputs.target_repo }}
+          ISSUE: ${{ inputs.issue_number }}
+          PR: ${{ inputs.pr_number }}
+          STAGE: ${{ inputs.stage }}
+          BEFORE: ${{ steps.guard.outputs.comments_before }}
+        run: python3 .control/scripts/verify_posted.py
+
       # A stage that neither moves the label nor says why has stalled, and a
       # stalled pipeline looks identical to a finished one. Make it loud.
       - name: Verify the transition

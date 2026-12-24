@@ -59,10 +59,14 @@ def main():
 
     if os.environ.get("DRY_RUN") == "true":
         footer.append(
-            "\n**DRY RUN.** Do all the work and post your output as normal, but "
-            "prefix your comment with `**DRY RUN**` and **change no labels at "
-            "all**. The pipeline will not advance. This run exists so a human "
-            "can judge your output before it is trusted to move the state.")
+            "\n**DRY RUN.** Do all the work and **post your output as a comment "
+            "exactly as you normally would** -- `gh issue comment` or `gh pr "
+            "comment`, as your stage says. Dry run changes one thing only: begin "
+            "the comment with `**DRY RUN**` and **change no labels at all**, so "
+            "the pipeline does not advance. Posting is the point of this run: a "
+            "human reads your comment and decides whether your stage can be "
+            "trusted with the real thing. A dry run that posts nothing has "
+            "told them nothing.")
 
     text += "\n".join(footer) + "\n"
 

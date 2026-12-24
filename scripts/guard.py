@@ -158,7 +158,18 @@ def main():
             else:
                 print(f"::notice::Reviewing {n} changed lines.", file=sys.stderr)
 
-    emit({"run": "true", "reason": "ok", "base_sha": base, "head_sha": head})
+    # Baseline for the silent-stage check. A stage that finishes without
+    # publishing anything is the one failure every other signal calls success:
+    # no error, no budget breach, no denied tool -- and no output.
+    n_issue = len(gh_json("api", f"repos/{repo}/issues/{issue}/comments",
+                          "--paginate") or [])
+    n_pr = 0
+    if pr and pr != "0":
+        n_pr = len(gh_json("api", f"repos/{repo}/issues/{pr}/comments",
+                           "--paginate") or [])
+
+    emit({"run": "true", "reason": "ok", "base_sha": base, "head_sha": head,
+          "comments_before": n_issue + n_pr})
 
 
 if __name__ == "__main__":

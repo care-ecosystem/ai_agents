@@ -1,0 +1,58 @@
+# bugs/
+
+**Things that are broken.** One file per bug, newest id highest. Add one the moment a
+defect is found — before the cause is known, while it still looks confusing.
+
+Convention borrowed from `care_aws_template/bugs/`, deliberately, so the two read the same.
+
+## The rule for this repo
+
+**Every change to this pipeline that uncovers a defect gets a bug file.** Not a mention in
+a commit message, not a line in a doc — a file here, with the symptom as it actually
+appeared. That applies to defects found in the pipeline itself and to defects the agents
+produce once they are running.
+
+What does *not* belong here: mistakes caught and fixed before the code was ever committed
+or run. Those are design iterations, not bugs. A defect earns a file once it has reached
+`main` or produced a real run.
+
+## States
+
+| State | Means |
+|---|---|
+| 🔴 `OPEN` | Confirmed, not fixed |
+| 🟡 `WORKAROUND` | Mitigated, cause still present. **Still counts as open** |
+| 🟢 `FIXED` | Fixed **and verified**, with the evidence in the file |
+| ⚪ `WONTFIX` | Deliberate. Needs a reason and a name |
+
+## Adding one
+
+Copy the shape of any existing file. The four sections that are not optional:
+
+- **What happens** — observed, not inferred. Paste the actual error.
+- **Impact** — in terms of what a person loses, not which component misbehaved.
+- **How to see it** — a command someone else can run.
+- **State** — and the date it changed.
+
+> A bug written only after it was understood loses the part worth keeping: what it looked
+> like before anyone knew.
+
+---
+
+## Open
+
+| | Bug | Severity | Where |
+|---|---|---|---|
+| [BUG-0008](./BUG-0008-agent-output-discarded.md) | **A stage's output is discarded** — the agent writes its requirement as its final message, the run goes green, nothing is posted | 🔴 **High** | every stage, manual runs |
+
+## Closed
+
+| | Bug | Fixed |
+|---|---|---|
+| [BUG-0007](./BUG-0007-negative-test-became-a-noop.md) | A guard-rail test silently stopped testing anything after an unrelated edit | 2026-12-24 |
+| [BUG-0006](./BUG-0006-failed-agent-reported-green.md) | A failed agent produced a successful run with no annotation, in dry run | 2026-12-24 |
+| [BUG-0005](./BUG-0005-turn-budget-too-low.md) | Stage 1 died at turn 16 of 15 before posting | 2026-12-24 |
+| [BUG-0004](./BUG-0004-track-progress-rejects-dispatch.md) | `track_progress` is rejected on `workflow_dispatch`, breaking the prompt-tuning loop | 2026-12-24 |
+| [BUG-0003](./BUG-0003-preflight-step-never-applied.md) | A patch claimed to add the credentials check and silently added nothing | 2026-12-24 |
+| [BUG-0002](./BUG-0002-required-secrets-kill-at-startup.md) | A missing secret killed the run at startup with no job, log or annotation | 2026-12-24 |
+| [BUG-0001](./BUG-0001-caller-missing-id-token.md) | Callers did not grant `id-token: write`, so **every** run died at startup | 2026-12-24 |

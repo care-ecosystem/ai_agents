@@ -91,6 +91,31 @@ Match the weight of your output to the weight of the issue. A one-line typo fix 
 three architectural options and a stress test — say so in a sentence and move the label on.
 Ceremony applied to a trivial issue trains everyone to stop reading these comments.
 
+## How your output reaches a human
+
+**Your reply is discarded. Only what you post with `gh` survives.**
+
+This is the single most common way a stage wastes a run: it writes an excellent
+requirement or review as its final message, the run goes green, and nothing appears
+anywhere. The work is gone and the tokens are spent.
+
+So, before you finish:
+
+```bash
+gh issue comment <n> --repo <owner/repo> --body-file /tmp/output.md
+```
+
+Write your output to a file and post it with `--body-file`. Do not try to pass a long
+multi-line document through `--body` on a shell command line — quoting will mangle it.
+
+Review stages additionally post each finding on the line it concerns with
+`mcp__github_inline_comment__create_inline_comment`. Same rule: a finding written as
+prose and never posted through the tool is the same as no finding at all.
+
+**Check it landed.** After posting, run `gh issue view <n> --repo <owner/repo> --comments`
+and confirm your comment is there. If it is not, say so and apply `agent:failed`. A stage
+that believes it posted and did not is worse than one that admits it could not.
+
 ## Finishing
 
 End your comment with the footer below, so a human reading it six weeks from now knows what
