@@ -66,7 +66,21 @@ def main():
     footer.append(f"- Model: `{os.environ.get('MODEL', '')}`")
     footer.append(f"- Run: {os.environ.get('RUN_URL', '')}")
 
-    if os.environ.get("DRY_RUN") == "true":
+    if os.environ.get("DRY_RUN") == "true" and stage == "4-senior-dev":
+        # "Post your output as normal" means a branch and a pull request for this
+        # stage, which is exactly what a dry run must not do. Say so explicitly
+        # rather than leaving it to be inferred.
+        footer.append(
+            "\n**DRY RUN — WRITE NO CODE.** Do all the thinking: read the requirement and "
+            "the approved conditions, find the existing pattern, and work out what you "
+            "would change. Then **post that as a comment** prefixed `**DRY RUN**`, saying "
+            "which files you would touch, what you would add to each, which tests you "
+            "would write, and what you are unsure about.\n\n"
+            "**Create no branch. Write no file. Open no pull request. Change no label.** "
+            "A dry run of this stage exists so a human can judge your plan before you are "
+            "trusted to write anything. If you create a branch, the run has failed its "
+            "purpose even if the code is good.")
+    elif os.environ.get("DRY_RUN") == "true":
         footer.append(
             "\n**DRY RUN.** Do all the work and **post your output as a comment "
             "exactly as you normally would** -- `gh issue comment` or `gh pr "

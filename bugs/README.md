@@ -47,6 +47,7 @@ None.
 
 | | Bug | Fixed |
 |---|---|---|
+| [BUG-0013](./BUG-0013-dry-run-undefined-for-the-build-stage.md) | Dry run told stage 4 to "post your output as normal" — whose output is a branch and a pull request | 2026-12-24 |
 | [BUG-0012](./BUG-0012-prescribed-checklist-silently-replaced.md) | Stage 2 replaced all seven prescribed stress rows with invented ones, and dropped a required heading | 2026-12-24 |
 | [BUG-0011](./BUG-0011-ladder-had-no-heading-to-live-under.md) | The cheapest-yes ladder had nowhere to be written, so it silently vanished from the output | 2026-12-24 |
 | [BUG-0010](./BUG-0010-rules-token-wrong-installation.md) | The rules repo was fetched with a token scoped to a different installation, so the CARE rules never loaded — silently | 2026-12-24 |
