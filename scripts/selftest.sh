@@ -90,12 +90,11 @@ for f in "${TAINT[@]}"; do mkdir -p "$BAK/$(dirname "$f")"; cp "$f" "$BAK/$f"; d
 restore(){ for f in "${TAINT[@]}"; do cp "$BAK/$f" "$f"; done; }
 trap 'restore; rm -rf "$BAK"' EXIT
 
-python3 - <<'PY'
-import pathlib
-p=pathlib.Path("config/stages.yml"); s=p.read_text()
-p.write_text(s.replace("    tools:\n      - Bash(gh issue edit:*)\n    max_turns: 15",
-                       "    tools:\n      - Bash(gh issue edit:*)\n      - Write\n    max_turns: 15"))
-PY
+# Injected through the parser, not by matching text. An earlier version
+# matched a literal snippet; editing that snippet made the injection a no-op
+# and the test quietly passed while testing nothing.
+python3 -c "import yaml,io; d=yaml.safe_load(open('config/stages.yml')); d['stages']['1-product-owner'].setdefault('tools',[]).append('Write'); yaml.safe_dump(d, open('config/stages.yml','w'), sort_keys=False)"
+grep -q 'Write' config/stages.yml || { echo "  FAIL  the write-tool injection did not apply"; fail=$((fail+1)); }
 refute "CI rejects a write tool on an analysis stage" python3 scripts/validate.py
 restore
 
