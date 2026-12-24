@@ -15,12 +15,15 @@ agent:ready ─▶ ① product owner ─▶ ② architect ─▶ ③ senior arch
    ⏸ HUMAN MERGES ◀─ ⑥ architect review ◀─ ⑤ dev review ◀─ ④ senior dev ◀─┘
 ```
 
+**Where is this up to? → [currentstatus/](currentstatus/README.md)** — current state, what
+to review, what is broken, what to do next.
+
 **New here? [docs/walkthrough.md](docs/walkthrough.md)** — twelve steps from this repo's
 current state to a merged agent-written pull request, with the expected output at each one.
 
 [Pipeline](docs/pipeline.md) · [Labels](docs/labels.md) · [Setup](docs/setup.md) ·
 [Testing](docs/testing.md) · [Runbook](docs/runbook.md) · [Roadmap](docs/roadmap.md) ·
-[Design notes](docs/design-notes.md)
+[Design notes](docs/design-notes.md) · [Bugs](bugs/README.md)
 
 ## Read this before using it
 

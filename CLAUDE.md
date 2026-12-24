@@ -54,6 +54,26 @@ prompts, docs and caller still describe the same state machine.
   looks like success.
 - Scripts are stdlib-only plus `pyyaml`, and shell out to `gh`.
 
+## When you find a defect, file it
+
+**Every change to this pipeline that uncovers a defect gets a file in `bugs/`.** Not a
+line in a commit message, not a note in a doc — a file, written while the symptom is still
+confusing, following the shape in [bugs/README.md](bugs/README.md). The convention is
+`care_aws_template/bugs/`, deliberately, so the two read the same.
+
+What does not belong there: a mistake caught and fixed before it was committed or run.
+That is a design iteration. A defect earns a file once it has reached `main` or produced a
+real run.
+
+After filing or closing one, update the tables in `bugs/README.md` and the open-bug list in
+`currentstatus/README.md`.
+
+## Keep currentstatus/ current
+
+`currentstatus/README.md` is the first thing a person reads. Rewrite it whenever something
+material changes — a stage starts working, a bug opens or closes, a phase completes. It
+carries a date; a stale date is worse than no page.
+
 ## Honesty
 
 Nothing here has been evaluated. The golden sets in each `SPEC.md` do not exist. When
