@@ -99,14 +99,22 @@ This is the single most common way a stage wastes a run: it writes an excellent
 requirement or review as its final message, the run goes green, and nothing appears
 anywhere. The work is gone and the tokens are spent.
 
-So, before you finish:
+So, before you finish, post it like this — **exactly this shape**:
 
 ```bash
-gh issue comment <n> --repo <owner/repo> --body-file /tmp/output.md
+gh issue comment <n> --repo <owner/repo> --body-file - <<'AGENTEOF'
+### Problem statement
+
+...your whole comment, as markdown...
+AGENTEOF
 ```
 
-Write your output to a file and post it with `--body-file`. Do not try to pass a long
-multi-line document through `--body` on a shell command line — quoting will mangle it.
+`--body-file -` reads the comment from standard input, and the quoted heredoc passes your
+markdown through untouched — no quoting to escape, no length limit.
+
+**Do not try to write a file first.** Most stages have no file-writing tool at all: you
+will be denied, repeatedly, and burn your turn budget discovering it. The heredoc above
+needs no file. Do not use `--body` either; a long document on a command line gets mangled.
 
 Review stages additionally post each finding on the line it concerns with
 `mcp__github_inline_comment__create_inline_comment`. Same rule: a finding written as

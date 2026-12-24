@@ -242,6 +242,26 @@ jobs:
           echo "::error::config/stages.yml), the timeout was hit, or authentication failed."
           exit 1
 
+      # A denied tool means a prompt and an allowlist disagree, which is always
+      # a defect in one of them. It is never normal and should never be quiet:
+      # BUG-0009 burned two thirds of a turn budget on six denied Write calls
+      # and still reported "success".
+      - name: Check no tool was denied
+        if: always() && steps.guard.outputs.run == 'true'
+        continue-on-error: true
+        run: |
+          LOG="${RUNNER_TEMP}/claude-execution-output.json"
+          [ -f "$LOG" ] || { echo "::notice::No execution log to check."; exit 0; }
+          N=$(python3 -c "import json,sys;d=json.load(open('$LOG'));d=d if isinstance(d,list) else [d];print(max([x.get('permission_denials_count',0) for x in d if isinstance(x,dict)]+[0]))" 2>/dev/null || echo 0)
+          if [ "${N:-0}" -gt 0 ]; then
+            echo "::error::$N tool call(s) were denied. The prompt for ${{ inputs.stage }}"
+            echo "::error::asks for a tool its allowlist in config/stages.yml does not grant."
+            echo "::error::Fix one or the other -- see bugs/BUG-0009. Denials waste the turn"
+            echo "::error::budget and can surface later as a misleading error_max_turns."
+          else
+            echo "::notice::No denied tool calls."
+          fi
+
       # Runs in dry run too -- in that mode publishing a comment is the entire
       # point of the run, and nothing else would notice its absence.
       - name: Verify the stage published something

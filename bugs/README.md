@@ -49,6 +49,7 @@ Copy the shape of any existing file. The four sections that are not optional:
 
 | | Bug | Fixed |
 |---|---|---|
+| [BUG-0009](./BUG-0009-contract-told-stages-to-write-files.md) | The contract told every stage to write a file; five of six are forbidden from doing so | 2026-12-24 |
 | [BUG-0007](./BUG-0007-negative-test-became-a-noop.md) | A guard-rail test silently stopped testing anything after an unrelated edit | 2026-12-24 |
 | [BUG-0006](./BUG-0006-failed-agent-reported-green.md) | A failed agent produced a successful run with no annotation, in dry run | 2026-12-24 |
 | [BUG-0005](./BUG-0005-turn-budget-too-low.md) | Stage 1 died at turn 16 of 15 before posting | 2026-12-24 |
