@@ -47,6 +47,7 @@ None.
 
 | | Bug | Fixed |
 |---|---|---|
+| [BUG-0015](./BUG-0015-control-plane-token-scoped-to-target.md) | The control plane could only be read when it *was* the target — so the pipeline worked on exactly one repo | 2026-12-24 |
 | [BUG-0014](./BUG-0014-dry-run-notice-buried-at-the-end.md) | Stage 4's dry run correctly wrote nothing, and also published nothing — the notice was last, after its own contradiction | 2026-12-24 |
 | [BUG-0013](./BUG-0013-dry-run-undefined-for-the-build-stage.md) | Dry run told stage 4 to "post your output as normal" — whose output is a branch and a pull request | 2026-12-24 |
 | [BUG-0012](./BUG-0012-prescribed-checklist-silently-replaced.md) | Stage 2 replaced all seven prescribed stress rows with invented ones, and dropped a required heading | 2026-12-24 |

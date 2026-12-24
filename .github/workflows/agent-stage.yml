@@ -140,13 +140,29 @@ jobs:
           fetch-depth: 0
           token: ${{ steps.token.outputs.token }}
 
+      # The control plane needs its own read-only token, for the same reason
+      # the rules repo does: the token above is scoped to the TARGET repo's
+      # installation, so it cannot read this one whenever they differ. It is
+      # deliberately not folded into the target token -- that one holds
+      # contents:write, and an agent must never be able to edit its own
+      # prompts. See bugs/BUG-0015.
+      - name: Mint the control plane token
+        id: cptoken
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          owner: care-ecosystem
+          repositories: ai_agents
+          permission-contents: read
+
       - name: Check out the control plane
         uses: actions/checkout@v6
         with:
           repository: care-ecosystem/ai_agents
           ref: ${{ inputs.agents_ref }}
           path: .control
-          token: ${{ steps.token.outputs.token }}
+          token: ${{ steps.cptoken.outputs.token }}
           persist-credentials: false
 
       - name: Read the stage and repo configuration
