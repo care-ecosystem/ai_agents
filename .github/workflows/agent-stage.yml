@@ -214,8 +214,15 @@ jobs:
           # track_progress creates the comment the agent's final message lands in.
           # Without it the action posts nothing and that message is discarded --
           # the stage runs, costs money and vanishes. Learned in care_ci.
-          track_progress: true
-          use_sticky_comment: true
+          #
+          # But the action rejects it outright on workflow_dispatch, which is how
+          # single stages are run by hand while tuning prompts. So it is enabled
+          # only on the events that support it. On a manual run the agent's own
+          # `gh issue comment` still lands -- every stage prompt posts its output
+          # that way rather than relying on the final message -- so the only thing
+          # lost is the progress checklist.
+          track_progress: ${{ github.event_name != 'workflow_dispatch' }}
+          use_sticky_comment: ${{ github.event_name != 'workflow_dispatch' }}
           prompt: ${{ steps.prompt.outputs.text }}
           claude_args: >-
             --model ${{ inputs.model || steps.cfg.outputs.model || vars.AGENT_MODEL || 'claude-sonnet-5' }}
