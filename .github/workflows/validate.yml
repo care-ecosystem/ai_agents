@@ -22,9 +22,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet pyyaml
-      - name: Check the state machine is consistent
+      - name: Self-test
+        run: ./scripts/selftest.sh
+      - name: Print the state machine
         run: python3 scripts/validate.py --list
-      - name: Check the shell scripts parse
-        run: bash -n scripts/sync-labels.sh
-      - name: Check the label set resolves
-        run: ./scripts/sync-labels.sh ${{ github.repository }} --dry-run

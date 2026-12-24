@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Everything about this pipeline that can be checked without spending a token
+# or touching GitHub. Run it before pushing, and after changing any prompt,
+# label or stage.
+#
+#   ./scripts/selftest.sh
+#
+# What it cannot tell you: whether the agents are any good. Only a dry run
+# against a real issue tells you that. See docs/testing.md.
+
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+pass=0; fail=0
+ok()   { printf '  \033[32mok\033[0m    %s\n' "$1"; pass=$((pass+1)); }
+bad()  { printf '  \033[31mFAIL\033[0m  %s\n' "$1"; fail=$((fail+1)); }
+check(){ # check <description> <command...>
+  local d="$1"; shift
+  if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi
+}
+refute(){ # refute <description> <command...>   (expects a NON-zero exit)
+  local d="$1"; shift
+  if "$@" >/dev/null 2>&1; then bad "$d (it was accepted, and should not be)"; else ok "$d"; fi
+}
+
+echo
+echo "State machine"
+check "config, prompts, docs and caller agree" python3 scripts/validate.py
+check "label set resolves"                     ./scripts/sync-labels.sh care-ecosystem/ai_agents --dry-run
+check "sync-labels.sh parses"                  bash -n scripts/sync-labels.sh
+
+echo
+echo "Prompts compose"
+for s in 1-product-owner 2-architect 3-senior-architect 4-senior-dev 5-dev-reviewer 6-architect-reviewer; do
+  if STAGE=$s TARGET_REPO=care-ecosystem/ai_agents ISSUE_NUMBER=1 PR_NUMBER=2 \
+     BASE_SHA=a HEAD_SHA=b MODEL=m VERIFY=v RUN_URL=u DRY_RUN=false \
+     RUNNER_TEMP=/tmp python3 scripts/compose_prompt.py >/dev/null 2>&1 \
+     && ! grep -q '\$[A-Z_]\{5,\}' /tmp/agent-prompt.md; then
+    ok "$s composes with no unsubstituted variables"
+  else
+    bad "$s"
+  fi
+done
+
+echo
+echo "Only the build stage may write"
+for s in 1-product-owner 2-architect 3-senior-architect 5-dev-reviewer 6-architect-reviewer; do
+  if STAGE=$s TARGET=care-ecosystem/ai_agents python3 scripts/stage_env.py 2>/dev/null \
+     | grep '^tools=' | grep -qE '(,|=)(Write|Edit)(,|$)'; then
+    bad "$s has a write tool"
+  else
+    ok "$s cannot write"
+  fi
+done
+if STAGE=4-senior-dev TARGET=care-ecosystem/ai_agents python3 scripts/stage_env.py 2>/dev/null \
+   | grep '^tools=' | grep -qE '(,|=)Write(,|$)'; then
+  ok "4-senior-dev can write"
+else
+  bad "4-senior-dev cannot write, but must"
+fi
+
+echo
+echo "Triggers resolve"
+t(){ local d="$1" want="$2"; shift 2
+  got=$(env "$@" python3 scripts/resolve_trigger.py 2>/dev/null | grep '^stage=')
+  [ "$got" = "stage=$want" ] && ok "$d" || bad "$d (got '$got', wanted 'stage=$want')"; }
+t "issue label starts a stage"        1-product-owner      EVENT=issues LABEL=agent:ready IS_PR=false ISSUE_NUMBER=5
+t "PR label finds its issue"          6-architect-reviewer EVENT=pull_request_target LABEL=agent:dev-reviewed IS_PR=true PR_NUMBER=9 PR_BODY="Fixes #5"
+t "PR without a link is refused"      ""                   EVENT=pull_request_target LABEL=agent:in-review IS_PR=true PR_NUMBER=9 PR_BODY="no link"
+t "unrelated label does nothing"      ""                   EVENT=issues LABEL=bug IS_PR=false ISSUE_NUMBER=5
+t "manual dispatch works"             2-architect          EVENT=workflow_dispatch IN_STAGE=2-architect IN_ISSUE=5 IN_PR=0
+
+echo
+echo "Refusals"
+refute "an ungoverned repo is refused" env STAGE=1-product-owner TARGET=evil/not-listed python3 scripts/stage_env.py
+refute "an unknown stage is refused"   env STAGE=99-nonsense TARGET=care-ecosystem/ai_agents python3 scripts/stage_env.py
+
+echo
+echo "Guard rails actually fire"
+# These checks deliberately break files, so the originals are copied aside and
+# restored from the copies. Restoring from git would silently discard whatever
+# uncommitted edit the person running this was in the middle of.
+TAINT=(config/stages.yml agents/2-architect/PROMPT.md docs/labels.md install/caller-workflow.yml)
+BAK=$(mktemp -d)
+for f in "${TAINT[@]}"; do mkdir -p "$BAK/$(dirname "$f")"; cp "$f" "$BAK/$f"; done
+restore(){ for f in "${TAINT[@]}"; do cp "$BAK/$f" "$f"; done; }
+trap 'restore; rm -rf "$BAK"' EXIT
+
+python3 - <<'PY'
+import pathlib
+p=pathlib.Path("config/stages.yml"); s=p.read_text()
+p.write_text(s.replace("    tools:\n      - Bash(gh issue edit:*)\n    max_turns: 15",
+                       "    tools:\n      - Bash(gh issue edit:*)\n      - Write\n    max_turns: 15"))
+PY
+refute "CI rejects a write tool on an analysis stage" python3 scripts/validate.py
+restore
+
+printf '\ngh issue edit 1 --add-label "agent:approved-to-build"\n' >> agents/2-architect/PROMPT.md
+refute "CI rejects a prompt applying the human gate" python3 scripts/validate.py
+restore
+
+sed -i.t 's/`agent:dev-reviewed`/GONE/g' docs/labels.md && rm -f docs/labels.md.t
+refute "CI rejects docs drifting from config" python3 scripts/validate.py
+restore
+
+sed -i.t 's/"agent:dev-reviewed":       "6-architect-reviewer",//' install/caller-workflow.yml && rm -f install/caller-workflow.yml.t
+refute "CI rejects the caller map drifting" python3 scripts/validate.py
+restore
+
+echo
+echo "────────────────────────────────────────"
+printf '%d passed, %d failed\n\n' "$pass" "$fail"
+[ "$fail" -eq 0 ] || exit 1
