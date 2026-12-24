@@ -26,10 +26,17 @@ defaults:
   # care_ci/plugin-review.yml: a review of a 5000-line diff is theatre.
   max_diff_lines: 2000
 
-  # Optional. A repo holding richer, possibly private judgment, checked out at
-  # run time into .rules/ and offered to the agents. The care_ci CARE_RULES_REPO
-  # indirection. Unset means the prompts in agents/ are the whole judgment.
-  rules_repo: ''
+  # The repo holding CARE judgment, checked out at run time into .rules/ and
+  # read by every stage. The care_ci CARE_RULES_REPO indirection.
+  #
+  # care_all_skills/references/ there carries the consolidated per-role rules:
+  # the ten principles as checkable rules, the hard invariants, and one file
+  # per role. A CARE rule changes in one place and every stage picks it up on
+  # its next run -- which is why the prompts in agents/ stay role-generic.
+  #
+  # The agent GitHub App must be installed on this repo or the checkout step
+  # annotates and skips, and the stages fall back to the prompts alone.
+  rules_repo: jagankumar-egov/my_skills
   rules_ref: main
 
 repos:

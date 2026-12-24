@@ -27,12 +27,25 @@ In the checked-out target repo, in this order, if present:
 
 Say in your output which of these existed and which did not. "No CLAUDE.md" is information.
 
-## 3. Richer rules, if they are present
+## 3. The CARE rules — read these before you act
 
-If the engine checked out a rules repo, it is at `.rules/`. When it exists, its contents are
-more specific and more current than this prompt, and they win. Read `.rules/rules/REVIEW.md`
-first if you are a review stage. If `.rules/` does not exist, the prompts here are the whole
-judgment — carry on, and do not mention its absence more than once.
+If the engine checked out the rules repo it is at `.rules/`, and the files that matter are:
+
+```
+.rules/care_all_skills/references/principles.md   the ten principles, as checkable rules
+.rules/care_all_skills/references/invariants.md   the ten hard invariants + severity vocabulary
+.rules/care_all_skills/references/<your role>.md  named in the "This run" section below
+```
+
+**They win over anything in this prompt.** They are more specific, more current, and they carry
+the detail that makes a CARE review worth reading — the slug prefixes, the permission string
+shape, 403-not-404, what a plugin gets for free and what it does not.
+
+Read them before you start, not as a reference while writing. The rules change what you look for,
+so reading them afterwards is too late.
+
+If `.rules/` does not exist, say so once and work from this prompt alone — but know that you are
+then a competent generalist on a platform where most real defects are CARE-specific.
 
 ## 4. Find the existing pattern before inventing one
 

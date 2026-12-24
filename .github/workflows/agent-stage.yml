@@ -169,6 +169,18 @@ jobs:
           token: ${{ steps.token.outputs.token }}
           persist-credentials: false
 
+      - name: Confirm the rules arrived
+        if: steps.cfg.outputs.rules_repo != ''
+        run: |
+          F=".rules/${{ steps.cfg.outputs.rules_base }}/${{ steps.cfg.outputs.rules_file }}"
+          if [ -s "$F" ]; then
+            echo "::notice::CARE rules loaded: $F"
+          else
+            echo "::warning::No rules at $F. The stage will run on its generic prompt"
+            echo "::warning::alone and will not know any CARE-specific rule. Check the"
+            echo "::warning::agent GitHub App is installed on ${{ steps.cfg.outputs.rules_repo }}."
+          fi
+
       # Keep our scaffolding out of the target repo's git status, so stage 4
       # cannot sweep it into a commit.
       - name: Hide the scaffolding from git
@@ -198,6 +210,9 @@ jobs:
           HEAD_SHA: ${{ steps.guard.outputs.head_sha }}
           DRY_RUN: ${{ steps.cfg.outputs.dry_run }}
           VERIFY: ${{ steps.cfg.outputs.verify }}
+          RULES_BASE: ${{ steps.cfg.outputs.rules_base }}
+          RULES_FILE: ${{ steps.cfg.outputs.rules_file }}
+          RULES_ALWAYS: ${{ steps.cfg.outputs.rules_always }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           MODEL: ${{ inputs.model || steps.cfg.outputs.model || vars.AGENT_MODEL || 'claude-sonnet-5' }}
         run: python3 .control/scripts/compose_prompt.py >> "$GITHUB_OUTPUT"

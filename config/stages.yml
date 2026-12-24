@@ -10,7 +10,13 @@
 version: 1
 
 defaults:
-  model: ''            # empty -> vars.AGENT_MODEL -> the fallback in the engine
+  model: ''
+  # Every stage reads these two from the rules repo, plus its own rules_file.
+  # Paths are relative to .rules/ in the workspace.
+  rules_base: care_all_skills/references
+  rules_always:
+    - principles.md
+    - invariants.md            # empty -> vars.AGENT_MODEL -> the fallback in the engine
   max_turns: 20
   timeout_minutes: 20
   # Every stage gets these. Per-stage `tools` are appended, never substituted,
@@ -29,6 +35,7 @@ stages:
 
   1-product-owner:
     title: Product owner
+    rules_file: product-owner.md
     target: issue
     trigger: agent:ready
     emits: [agent:spec-ready]
@@ -42,6 +49,7 @@ stages:
 
   2-architect:
     title: Architect
+    rules_file: architect.md
     target: issue
     trigger: agent:spec-ready
     emits: [agent:options-ready]
@@ -52,6 +60,7 @@ stages:
 
   3-senior-architect:
     title: Senior architect
+    rules_file: design-reviewer.md
     target: issue
     trigger: agent:options-ready
     # Two exits. Either is a valid, successful outcome.
@@ -63,6 +72,7 @@ stages:
 
   4-senior-dev:
     title: Senior developer
+    rules_file: developer.md
     target: issue
     # Fires on the HUMAN gate label, and again on rework from stage 6.
     trigger: agent:approved-to-build
@@ -87,6 +97,7 @@ stages:
 
   5-dev-reviewer:
     title: Senior developer (review)
+    rules_file: reviewer.md
     target: pull_request
     trigger: agent:in-review
     emits: [agent:dev-reviewed]
@@ -105,6 +116,7 @@ stages:
 
   6-architect-reviewer:
     title: Architect (review)
+    rules_file: design-reviewer.md
     target: pull_request
     trigger: agent:dev-reviewed
     emits: [agent:signed-off, agent:changes-requested]

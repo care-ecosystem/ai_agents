@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "agents"
 
 SUBST = ["TARGET_REPO", "ISSUE_NUMBER", "PR_NUMBER", "BASE_SHA", "HEAD_SHA",
-         "RUN_URL", "MODEL", "VERIFY"]
+         "RUN_URL", "MODEL", "VERIFY", "RULES_BASE", "RULES_FILE", "RULES_ALWAYS"]
 
 
 def main():
@@ -54,6 +54,15 @@ def main():
                       f"{os.environ.get('HEAD_SHA','')}`")
     if verify:
         footer.append(f"- Verification commands for this repo: `{verify}`")
+    base = os.environ.get("RULES_BASE", "")
+    rf = os.environ.get("RULES_FILE", "")
+    always = [x for x in (os.environ.get("RULES_ALWAYS") or "").split(",") if x]
+    if rf or always:
+        want = [f".rules/{base}/{f}" for f in always + ([rf] if rf else [])]
+        footer.append("- **Read these first, in this order** -- they are the CARE rules this "
+                      "stage is held to, and they win over anything above:")
+        footer += [f"  - `{w}`" for w in want]
+        footer.append("  If `.rules/` is absent, say so once and work from this prompt alone.")
     footer.append(f"- Model: `{os.environ.get('MODEL', '')}`")
     footer.append(f"- Run: {os.environ.get('RUN_URL', '')}")
 
