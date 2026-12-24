@@ -90,7 +90,24 @@ One variable moves every stage in every repository between models, with no commi
 and no change in any caller — the pattern from `care_ci`. A stage can override it in
 `config/stages.yml`; stages ①–③ run acceptably on `claude-haiku-4-5` and cost much less.
 
-## 4. Labels
+## 4. Let other repositories call the control plane
+
+Only needed because this repo is private, and it is easy to miss because the sandbox does not
+need it — a repo can always call its own workflows.
+
+```bash
+gh api --method PUT repos/care-ecosystem/ai_agents/actions/permissions/access \
+  -f access_level=organization
+gh api repos/care-ecosystem/ai_agents/actions/permissions/access --jq .access_level
+```
+
+Without this, a governed repository's caller workflow fails in **zero seconds** with
+"This run likely failed because of a workflow file issue" and no job, no log and no annotation.
+See [BUG-0016](../bugs/BUG-0016-private-control-plane-not-callable.md).
+
+This grants the ability to *call* the workflow, not to read the repository. It stays private.
+
+## 5. Labels
 
 ```bash
 ./scripts/sync-labels.sh care-ecosystem/ai_agents --dry-run   # look first
