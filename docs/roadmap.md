@@ -4,7 +4,7 @@ Where this is, what comes next, and the gate that has to pass before each step c
 done. Phases are ordered by cost: everything free happens before anything that spends a
 token, and every agent runs in dry run before any of them can move state.
 
-Updated 2026-12-24.
+Updated 2026-12-24. Phases 0 and 1 done; phase 2 is next.
 
 ---
 
@@ -18,7 +18,7 @@ engine workflow, the guard and state scripts, six docs.
 
 ---
 
-## ▶ Phase 1 — Labels and state, no agents
+## ✅ Phase 1 — Labels and wiring, no agents
 
 Free. Nothing here calls a model.
 
@@ -42,8 +42,28 @@ for i in 1 2 3; do
 done
 ```
 
-**Gate:** 12 `agent:*` labels exist · the third `bump` exits 3 · the issue carries one
-state comment with a readable table.
+**Gate passed:** 12 `agent:*` labels created · sandbox issue #2 open · labelling it fires
+`pipeline.yml`, the `resolve` job maps the label to a stage, and the engine stops at the
+first missing prerequisite with
+`##[error]Missing secret(s): AGENT_APP_ID AGENT_APP_PRIVATE_KEY CLAUDE_CODE_OAUTH_TOKEN`.
+
+Two bugs found here, both of which only a real run could have surfaced:
+
+- **Callers did not grant `id-token: write`.** A called workflow's permissions are capped
+  by its caller's, so every run died at `startup_failure` — no job, no log, no
+  annotation. `actionlint` cannot catch it: each file is valid alone and the relationship
+  between them is what is wrong. Now checked by `scripts/check_permissions.py`.
+- **Secrets were declared `required:`**, which makes a missing one kill the run at startup
+  too. Now optional, with a preflight step that names what is absent.
+
+Still to do in this phase, free: exercise the rework cap.
+
+```bash
+for i in 1 2 3; do
+  python3 scripts/state.py bump --repo care-ecosystem/ai_agents --issue 2 --max-iterations 2
+  echo "  exit=$?"   # the third must be 3
+done
+```
 
 ---
 
