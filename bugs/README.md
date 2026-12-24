@@ -47,6 +47,7 @@ None.
 
 | | Bug | Fixed |
 |---|---|---|
+| [BUG-0011](./BUG-0011-ladder-had-no-heading-to-live-under.md) | The cheapest-yes ladder had nowhere to be written, so it silently vanished from the output | 2026-12-24 |
 | [BUG-0010](./BUG-0010-rules-token-wrong-installation.md) | The rules repo was fetched with a token scoped to a different installation, so the CARE rules never loaded — silently | 2026-12-24 |
 | [BUG-0008](./BUG-0008-agent-output-discarded.md) | A stage finished clean and published nothing — its reply was discarded | 2026-12-24 |
 | [BUG-0009](./BUG-0009-contract-told-stages-to-write-files.md) | The contract told every stage to write a file; five of six are forbidden from doing so | 2026-12-24 |

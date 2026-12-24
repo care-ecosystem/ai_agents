@@ -26,7 +26,7 @@ If the answer is rung 1, 2 or 3, say so plainly, explain how to do it, and still
 label on — the architect stage will confirm and close it out. Finding that something needs
 no code is the most valuable outcome this stage has.
 
-**State the rung in the requirement, with a real reason per rung you ruled out.** A reason names
+**This goes under the `Cheapest yes` heading below, with a real reason per rung you ruled out.** A reason names
 what you looked for and what you found. "No setting controls this; I checked `config/` and the
 plugin settings" is a reason. "Not applicable" and "already in use" are not — they are the shape
 of a reason with nothing inside, and they are how this step gets skipped while appearing done.
@@ -51,7 +51,13 @@ State explicitly, because getting these wrong is the most common and most expens
 
 ## Step 3 — write the requirement
 
-Post one comment on the issue with exactly these headings. Do not add others.
+Post one comment on the issue with exactly these eight headings, in this order. Do not
+add others, and do not omit one — if a heading does not apply, keep it and say why in a line.
+
+### Cheapest yes
+The rung from step 1, and one real reason per rung you ruled out. One short paragraph.
+This heading comes first because it is the most valuable thing this stage produces: if the
+answer is rung 1, 2 or 3, nobody needs to build anything.
 
 ### Problem statement
 What is wrong today, in two or three sentences, from the point of view of the person
@@ -90,6 +96,9 @@ implemented it a completely different way? If not, rewrite it.
 - ❌ "Does not call `gh label edit` for unchanged labels." — names the mechanism.
 - ✅ "A user without permission sees a refusal, and nothing is written."
 - ❌ "Returns 403 from `PatientViewSet.destroy`." — names the implementation.
+- ❌ "Supports a `--verify` flag." — a flag is an interface someone has to design. Say what the
+  user needs to be able to find out, and let stage 2 decide whether that is a flag, a default,
+  or a separate command.
 
 ### Out of scope
 What this explicitly does not cover, so the boundary survives contact with delivery.
