@@ -1,0 +1,93 @@
+name: Agent pipeline
+
+# Drop this into a target repository at .github/workflows/agent-pipeline.yml.
+#
+# It holds no judgment and no prompts -- it only notices a label and calls the
+# engine in the control plane. Editing prompts means committing to
+# care-ecosystem/ai_agents, not here.
+#
+# Before this does anything:
+#   1. The repo must be listed in config/repos.yml in the control plane.
+#   2. Run scripts/sync-labels.sh against this repo.
+#   3. Secrets CLAUDE_CODE_OAUTH_TOKEN, AGENT_APP_ID, AGENT_APP_PRIVATE_KEY
+#      must exist here or at the organisation.
+# See docs/setup.md in the control plane.
+
+on:
+  issues:
+    types: [labeled]
+  pull_request_target:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+
+  resolve:
+    # Which stage does this label start, and which issue owns the state?
+    if: startsWith(github.event.label.name, 'agent:')
+    runs-on: ubuntu-latest
+    outputs:
+      stage: ${{ steps.map.outputs.stage }}
+      issue: ${{ steps.map.outputs.issue }}
+      pr: ${{ steps.map.outputs.pr }}
+    steps:
+      - id: map
+        env:
+          LABEL: ${{ github.event.label.name }}
+          IS_PR: ${{ github.event_name == 'pull_request_target' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, re
+          # Must match config/stages.yml in the control plane. scripts/validate.py
+          # checks the two agree.
+          STAGES = {
+              "agent:ready":              "1-product-owner",
+              "agent:spec-ready":         "2-architect",
+              "agent:options-ready":      "3-senior-architect",
+              "agent:approved-to-build":  "4-senior-dev",
+              "agent:changes-requested":  "4-senior-dev",
+              "agent:in-review":          "5-dev-reviewer",
+              "agent:dev-reviewed":       "6-architect-reviewer",
+          }
+          label = os.environ["LABEL"]
+          stage = STAGES.get(label, "")
+          is_pr = os.environ["IS_PR"] == "true"
+          pr = os.environ.get("PR_NUMBER") or "0"
+          issue = os.environ.get("ISSUE_NUMBER") or "0"
+
+          if stage and is_pr:
+              # The pipeline's state lives on the issue, so a pull-request stage
+              # has to find it. Nothing to run if the link is missing.
+              body = os.environ.get("PR_BODY") or ""
+              m = re.search(r"(?:closes|fixes|resolves)\s+#(\d+)", body, re.I)
+              if m:
+                  issue = m.group(1)
+              else:
+                  print("::error::This pull request has no 'Closes #N' line, so the "
+                        "pipeline cannot find the issue holding its state. Add one.")
+                  stage = ""
+          elif stage and not is_pr:
+              pr = "0"
+
+          print(f"stage={stage}")
+          print(f"issue={issue}")
+          print(f"pr={pr}")
+          PY
+
+  run:
+    needs: resolve
+    if: needs.resolve.outputs.stage != ''
+    uses: care-ecosystem/ai_agents/.github/workflows/agent-stage.yml@main
+    with:
+      stage: ${{ needs.resolve.outputs.stage }}
+      target_repo: ${{ github.repository }}
+      issue_number: ${{ fromJSON(needs.resolve.outputs.issue) }}
+      pr_number: ${{ fromJSON(needs.resolve.outputs.pr) }}
+    secrets: inherit

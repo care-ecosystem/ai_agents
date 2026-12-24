@@ -1,0 +1,137 @@
+# The pipeline, as data.
+#
+# This file is the single source of truth for the state machine. The engine
+# (.github/workflows/agent-stage.yml) reads it; docs/labels.md documents it;
+# scripts/validate.py checks the three stay in agreement.
+#
+# Adding a stage means adding an entry here, a folder under agents/, and a
+# trigger in the caller workflow. Nothing else.
+
+version: 1
+
+defaults:
+  model: ''            # empty -> vars.AGENT_MODEL -> the fallback in the engine
+  max_turns: 20
+  timeout_minutes: 20
+  # Every stage gets these. Per-stage `tools` are appended, never substituted,
+  # so no stage can quietly lose its ability to read.
+  base_tools:
+    - Read
+    - Glob
+    - Grep
+    - Bash(gh issue view:*)
+    - Bash(gh issue comment:*)
+    - Bash(gh issue list:*)
+    - Bash(gh search:*)
+    - Bash(gh api:*)
+
+stages:
+
+  1-product-owner:
+    title: Product owner
+    target: issue
+    trigger: agent:ready
+    emits: [agent:spec-ready]
+    # Analysis only. No Write, no Edit: this stage cannot touch code.
+    tools:
+      - Bash(gh issue edit:*)
+    max_turns: 15
+    timeout_minutes: 15
+
+  2-architect:
+    title: Architect
+    target: issue
+    trigger: agent:spec-ready
+    emits: [agent:options-ready]
+    tools:
+      - Bash(gh issue edit:*)
+      - Bash(git log:*)
+    max_turns: 25
+
+  3-senior-architect:
+    title: Senior architect
+    target: issue
+    trigger: agent:options-ready
+    # Two exits. Either is a valid, successful outcome.
+    emits: [agent:arch-recommended, agent:needs-clarity]
+    tools:
+      - Bash(gh issue edit:*)
+      - Bash(git log:*)
+    max_turns: 25
+
+  4-senior-dev:
+    title: Senior developer
+    target: issue
+    # Fires on the HUMAN gate label, and again on rework from stage 6.
+    trigger: agent:approved-to-build
+    also_trigger:
+      - label: agent:changes-requested
+        target: pull_request
+    emits: [agent:in-review]
+    # The only stage that may write. Note what is absent: gh pr merge,
+    # git push to a default branch, gh pr review --approve.
+    tools:
+      - Write
+      - Edit
+      - Bash(gh issue edit:*)
+      - Bash(git:*)
+      - Bash(gh pr create:*)
+      - Bash(gh pr edit:*)
+      - Bash(gh pr view:*)
+      - Bash(gh pr diff:*)
+      - Bash(gh pr comment:*)
+    max_turns: 60
+    timeout_minutes: 45
+
+  5-dev-reviewer:
+    title: Senior developer (review)
+    target: pull_request
+    trigger: agent:in-review
+    emits: [agent:dev-reviewed]
+    # Reviewers suggest, never fix. No Write, no Edit, by design.
+    tools:
+      - Bash(git diff:*)
+      - Bash(git log:*)
+      - Bash(git show:*)
+      - Bash(gh pr view:*)
+      - Bash(gh pr diff:*)
+      - Bash(gh pr comment:*)
+      - Bash(gh pr edit:*)
+      - mcp__github_inline_comment__create_inline_comment
+    max_turns: 30
+    timeout_minutes: 30
+
+  6-architect-reviewer:
+    title: Architect (review)
+    target: pull_request
+    trigger: agent:dev-reviewed
+    emits: [agent:signed-off, agent:changes-requested]
+    tools:
+      - Bash(git diff:*)
+      - Bash(git log:*)
+      - Bash(git show:*)
+      - Bash(gh pr view:*)
+      - Bash(gh pr diff:*)
+      - Bash(gh pr comment:*)
+      - Bash(gh pr edit:*)
+      - mcp__github_inline_comment__create_inline_comment
+    max_turns: 30
+    timeout_minutes: 30
+
+# Labels that are not stage triggers.
+control_labels:
+  agent:halt:
+    description: Stop. No stage will run while this is present.
+    colour: b60205
+  agent:failed:
+    description: A stage could not complete. Needs a human.
+    colour: d93f0b
+  agent:arch-recommended:
+    description: An approach is recommended. Waiting for a human to approve the build.
+    colour: 0e8a16
+  agent:signed-off:
+    description: Both review agents signed off. No human has read the code yet.
+    colour: 0e8a16
+  agent:needs-clarity:
+    description: The pipeline needs an answer before it can continue.
+    colour: fbca04

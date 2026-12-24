@@ -1,0 +1,30 @@
+name: Validate
+
+# The pipeline's parts describe the same state machine in four places: config,
+# prompts, docs and the drop-in caller. This keeps them honest.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pyyaml
+      - name: Check the state machine is consistent
+        run: python3 scripts/validate.py --list
+      - name: Check the shell scripts parse
+        run: bash -n scripts/sync-labels.sh
+      - name: Check the label set resolves
+        run: ./scripts/sync-labels.sh ${{ github.repository }} --dry-run

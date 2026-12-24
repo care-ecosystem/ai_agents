@@ -1,0 +1,65 @@
+# Which repositories this control plane governs, and how each is treated.
+#
+# A repo is not governed until it appears here AND has the caller workflow from
+# install/caller-workflow.yml committed to it. Both are required: this file alone
+# grants nothing, and the caller alone will be refused by the engine.
+
+version: 1
+
+defaults:
+  # Human gate before any code is written. See docs/design-notes.md.
+  #   human-gated : stage 4 fires only on a human-applied agent:approved-to-build
+  #   auto        : stage 3 may apply agent:approved-to-build itself
+  # Leave this at human-gated unless you have a specific reason. The rule it
+  # honours is care_agents/README.md: "judgment stays with the human".
+  gate: human-gated
+
+  # Rework rounds (stage 6 -> stage 4) before the engine gives up and sets
+  # agent:failed. The ping-pong this prevents is the expensive failure mode.
+  max_iterations: 2
+
+  # Agents post their output but change no labels, so the chain does not advance.
+  # Use this while tuning prompts. It is the cheap way to be wrong.
+  dry_run: false
+
+  # Skip stages 4-6 if the diff would be larger than this. Borrowed from
+  # care_ci/plugin-review.yml: a review of a 5000-line diff is theatre.
+  max_diff_lines: 2000
+
+  # Optional. A repo holding richer, possibly private judgment, checked out at
+  # run time into .rules/ and offered to the agents. The care_ci CARE_RULES_REPO
+  # indirection. Unset means the prompts in agents/ are the whole judgment.
+  rules_repo: ''
+  rules_ref: main
+
+repos:
+
+  # The sandbox. Dogfooding target: issues raised here exercise the pipeline
+  # against this repo's own code.
+  care-ecosystem/ai_agents:
+    gate: human-gated
+    dry_run: false
+    max_iterations: 2
+    # Commands stage 4 must run and report honestly before opening a PR.
+    verify:
+      - python3 scripts/validate.py
+    notes: Control plane and sandbox. Agents may modify scripts/ and docs/ here.
+
+  # --- Examples. Uncomment and adapt; neither is governed until its caller
+  # --- workflow is committed to the target repo.
+  #
+  # ohcnetwork/care:
+  #   gate: human-gated
+  #   max_iterations: 1
+  #   max_diff_lines: 800
+  #   rules_repo: care-ecosystem/care_rules
+  #   rules_ref: main
+  #   verify:
+  #     - python manage.py test
+  #   notes: CARE core. Patient data. Keep the gate human and the cap low.
+  #
+  # ohcnetwork/care_fe:
+  #   gate: human-gated
+  #   verify:
+  #     - npm run lint
+  #     - npm run tsc
