@@ -229,10 +229,23 @@ jobs:
             --max-turns ${{ steps.cfg.outputs.max_turns }}
             --allowedTools "${{ steps.cfg.outputs.tools }}"
 
+      # The agent step is continue-on-error so a failed stage can still record
+      # itself and clean up. Without this, a dry run whose agent died came out
+      # green with no comment and no annotation -- the run said success and
+      # nothing had happened. Never let that be the appearance again.
+      - name: Report the agent outcome
+        if: steps.guard.outputs.run == 'true' && steps.agent.outcome != 'success'
+        run: |
+          echo "::error::The agent step did not succeed (outcome: ${{ steps.agent.outcome }})."
+          echo "::error::Common causes: the turn budget for this stage is too low"
+          echo "::error::(look for 'error_max_turns' above and raise max_turns in"
+          echo "::error::config/stages.yml), the timeout was hit, or authentication failed."
+          exit 1
+
       # A stage that neither moves the label nor says why has stalled, and a
       # stalled pipeline looks identical to a finished one. Make it loud.
       - name: Verify the transition
-        if: steps.guard.outputs.run == 'true' && steps.cfg.outputs.dry_run != 'true'
+        if: always() && steps.guard.outputs.run == 'true' && steps.cfg.outputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           TARGET: ${{ inputs.target_repo }}
@@ -243,7 +256,7 @@ jobs:
         run: python3 .control/scripts/verify_transition.py
 
       - name: Record the stage in the state block
-        if: steps.guard.outputs.run == 'true' && steps.cfg.outputs.dry_run != 'true'
+        if: always() && steps.guard.outputs.run == 'true' && steps.cfg.outputs.dry_run != 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
