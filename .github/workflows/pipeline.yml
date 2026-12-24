@@ -36,6 +36,14 @@ on:
         required: false
         type: string
         default: '0'
+      target_repo:
+        description: >-
+          Repository to act on. Blank means this one. Use it to run a stage
+          against a governed repo before its caller workflow is merged --
+          that is the tuning loop when onboarding a repo.
+        required: false
+        type: string
+        default: ''
       model:
         description: Model override (blank uses the configured default)
         required: false
@@ -87,7 +95,7 @@ jobs:
     uses: ./.github/workflows/agent-stage.yml
     with:
       stage: ${{ needs.resolve.outputs.stage }}
-      target_repo: ${{ github.repository }}
+      target_repo: ${{ inputs.target_repo || github.repository }}
       issue_number: ${{ fromJSON(needs.resolve.outputs.issue) }}
       pr_number: ${{ fromJSON(needs.resolve.outputs.pr) }}
       model: ${{ inputs.model || '' }}
