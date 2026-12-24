@@ -26,6 +26,14 @@ If the answer is rung 1, 2 or 3, say so plainly, explain how to do it, and still
 label on — the architect stage will confirm and close it out. Finding that something needs
 no code is the most valuable outcome this stage has.
 
+**State the rung in the requirement, with a real reason per rung you ruled out.** A reason names
+what you looked for and what you found. "No setting controls this; I checked `config/` and the
+plugin settings" is a reason. "Not applicable" and "already in use" are not — they are the shape
+of a reason with nothing inside, and they are how this step gets skipped while appearing done.
+
+If you did not actually search, say you did not search. That is honest and useful; a confident
+rung with no search behind it is neither.
+
 ## Step 2 — scope it
 
 State explicitly, because getting these wrong is the most common and most expensive error:
@@ -34,7 +42,9 @@ State explicitly, because getting these wrong is the most common and most expens
   person doing the work is usually not the one people name first — nurses, lab technicians,
   pharmacists and front-desk staff do most of the work in the system.
 - **Where it applies** — the whole instance, or one facility / tenant / site? This determines
-  who configures it and who sees it.
+  who configures it and who sees it. **Answer this for every resource the feature touches, or
+  say in one line why scoping does not apply here** — silently omitting it is the single most
+  expensive scoping error in CARE and it stays invisible until a second tenant exists.
 - **What it degrades to** at the smallest deployment that has to run it. A feature that
   assumes a specialist on staff does not work at a primary health centre.
 - **What happens on a bad network connection**, if this touches a user-facing flow.
@@ -70,6 +80,16 @@ Numbered, each independently testable by someone who did not write the code. **I
 failure paths** — they are where this gets interesting and where they are usually missing:
 a partial save, a rejected external call, a user without permission, a duplicate submission,
 a timeout.
+
+**Write each one as an observable outcome, not as a mechanism.** No function names, no CLI
+commands, no file names, no flags — those are stage 2's to choose, and naming one here quietly
+makes the decision for them. The test: could this criterion still be satisfied if the developer
+implemented it a completely different way? If not, rewrite it.
+
+- ✅ "Running it twice in a row reports nothing changed the second time."
+- ❌ "Does not call `gh label edit` for unchanged labels." — names the mechanism.
+- ✅ "A user without permission sees a refusal, and nothing is written."
+- ❌ "Returns 403 from `PatientViewSet.destroy`." — names the implementation.
 
 ### Out of scope
 What this explicitly does not cover, so the boundary survives contact with delivery.
