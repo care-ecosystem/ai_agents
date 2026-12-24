@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Assemble the prompt for one stage and hand it to the engine.
+
+The prompt is three files, always in this order: the contract every stage is
+bound by, how to establish context, then the stage's own instructions. Keeping
+them separate means a rule that applies to all six is written once.
+
+Emits a multi-line `text` step output and saves a copy to RUNNER_TEMP for the
+run artifact, so what the model was actually given is recoverable afterwards.
+"""
+
+import os
+import pathlib
+import sys
+import uuid
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+AGENTS = ROOT / "agents"
+
+SUBST = ["TARGET_REPO", "ISSUE_NUMBER", "PR_NUMBER", "BASE_SHA", "HEAD_SHA",
+         "RUN_URL", "MODEL", "VERIFY"]
+
+
+def main():
+    stage = os.environ["STAGE"]
+    d = AGENTS / stage
+    if not (d / "PROMPT.md").exists():
+        print(f"::error::No prompt at agents/{stage}/PROMPT.md", file=sys.stderr)
+        sys.exit(1)
+
+    parts = [
+        (AGENTS / "_shared" / "contract.md").read_text(),
+        (AGENTS / "_shared" / "context.md").read_text(),
+        (d / "PROMPT.md").read_text(),
+    ]
+    text = "\n\n---\n\n".join(p.strip() for p in parts)
+
+    # Substitute the run's facts. Done here rather than relying on the shell so
+    # a missing variable shows up as an empty string in the artifact, visibly,
+    # instead of as an unexpanded token the model tries to interpret.
+    for key in SUBST:
+        text = text.replace(f"${key}", os.environ.get(key, ""))
+
+    verify = os.environ.get("VERIFY", "").strip()
+    footer = [
+        "\n\n---\n\n## This run\n",
+        f"- Repository: `{os.environ.get('TARGET_REPO', '')}`",
+        f"- Issue: #{os.environ.get('ISSUE_NUMBER', '')}",
+    ]
+    pr = os.environ.get("PR_NUMBER", "0")
+    if pr and pr != "0":
+        footer.append(f"- Pull request: #{pr}")
+        footer.append(f"- Diff: `git diff {os.environ.get('BASE_SHA','')}..."
+                      f"{os.environ.get('HEAD_SHA','')}`")
+    if verify:
+        footer.append(f"- Verification commands for this repo: `{verify}`")
+    footer.append(f"- Model: `{os.environ.get('MODEL', '')}`")
+    footer.append(f"- Run: {os.environ.get('RUN_URL', '')}")
+
+    if os.environ.get("DRY_RUN") == "true":
+        footer.append(
+            "\n**DRY RUN.** Do all the work and post your output as normal, but "
+            "prefix your comment with `**DRY RUN**` and **change no labels at "
+            "all**. The pipeline will not advance. This run exists so a human "
+            "can judge your output before it is trusted to move the state.")
+
+    text += "\n".join(footer) + "\n"
+
+    tmp = os.environ.get("RUNNER_TEMP")
+    if tmp:
+        pathlib.Path(tmp, "agent-prompt.md").write_text(text)
+
+    # A random delimiter: the prompt contains backticks and arbitrary markdown,
+    # and a fixed one could appear in the content and truncate the output.
+    delim = f"EOF_{uuid.uuid4().hex}"
+    print(f"text<<{delim}")
+    print(text)
+    print(delim)
+    print(f"::notice::Prompt for {stage}: {len(text)} chars", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

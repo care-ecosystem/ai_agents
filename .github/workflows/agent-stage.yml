@@ -1,0 +1,239 @@
+name: Agent stage
+
+# The engine. One reusable workflow runs all six stages; they differ only in
+# prompt, tool allowlist and turn budget, all of which come from
+# config/stages.yml. Six near-identical workflow files would rot out of sync.
+#
+# Conventions here follow care_ci/.github/workflows/plugin-review.yml, which
+# has already paid for them in production.
+
+on:
+  workflow_call:
+    inputs:
+      stage:
+        description: 'Stage key, e.g. 1-product-owner. Must exist in config/stages.yml.'
+        required: true
+        type: string
+      target_repo:
+        description: 'owner/repo the issue lives in. Must be listed in config/repos.yml.'
+        required: true
+        type: string
+      issue_number:
+        description: 'The issue driving this pipeline run.'
+        required: true
+        type: number
+      pr_number:
+        description: 'Pull request number, for stages 5 and 6.'
+        required: false
+        type: number
+        default: 0
+      agents_ref:
+        description: 'Ref of this control plane to read prompts from.'
+        required: false
+        type: string
+        default: main
+      model:
+        description: 'Override the model for this run.'
+        required: false
+        type: string
+        default: ''
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: true
+      AGENT_APP_ID:
+        required: true
+      AGENT_APP_PRIVATE_KEY:
+        required: true
+
+# One pipeline run per issue at a time. Two stages acting on the same issue
+# would race on the label and the state block. Never cancel: a half-finished
+# stage 4 leaves a branch behind.
+concurrency:
+  group: agent-${{ inputs.target_repo }}-${{ inputs.issue_number }}
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+
+      # A token the agents act as. The default GITHUB_TOKEN cannot do this job:
+      # events it raises do not trigger other workflows, so a label it adds
+      # would never fire the next stage and the pipeline would stall silently
+      # after stage 1.
+      # GitHub expressions have no split(), so owner/name are separated here
+      # rather than inline. Scoping the token to exactly the target repository
+      # is the main thing limiting what a misbehaving stage can reach.
+      - name: Split the target repository
+        id: tgt
+        env:
+          TARGET: ${{ inputs.target_repo }}
+        run: |
+          echo "owner=${TARGET%%/*}" >> "$GITHUB_OUTPUT"
+          echo "name=${TARGET##*/}"  >> "$GITHUB_OUTPUT"
+
+      - name: Mint the agent token
+        id: token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          owner: ${{ steps.tgt.outputs.owner }}
+          repositories: ${{ steps.tgt.outputs.name }}
+
+      # The TARGET repo is checked out at the workspace root, because the Claude
+      # action runs there and `working-directory:` cannot be set on a `uses:`
+      # step. Our own files live in dot-directories beside it, hidden from git
+      # so stage 4 cannot commit them.
+      #
+      # Checkout order matters: actions/checkout clears its destination, so the
+      # target must land before anything we put next to it.
+      #
+      # Shallow and full are two steps rather than one with a conditional
+      # fetch-depth, because in a GitHub expression `0` is falsy: writing
+      # `cond && 0 || 1` silently always yields 1.
+      - name: Check out the target repo (shallow)
+        if: contains(fromJSON('["1-product-owner","2-architect","3-senior-architect"]'), inputs.stage)
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.target_repo }}
+          fetch-depth: 1
+          token: ${{ steps.token.outputs.token }}
+
+      - name: Check out the target repo (full history)
+        if: contains(fromJSON('["4-senior-dev","5-dev-reviewer","6-architect-reviewer"]'), inputs.stage)
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.target_repo }}
+          fetch-depth: 0
+          token: ${{ steps.token.outputs.token }}
+
+      - name: Check out the control plane
+        uses: actions/checkout@v6
+        with:
+          repository: care-ecosystem/ai_agents
+          ref: ${{ inputs.agents_ref }}
+          path: .control
+          token: ${{ steps.token.outputs.token }}
+          persist-credentials: false
+
+      - name: Read the stage and repo configuration
+        id: cfg
+        env:
+          STAGE: ${{ inputs.stage }}
+          TARGET: ${{ inputs.target_repo }}
+        run: python3 .control/scripts/stage_env.py >> "$GITHUB_OUTPUT"
+
+      # Optional richer judgment, the care_ci CARE_RULES_REPO indirection.
+      # Best-effort: a missing rules repo annotates and the prompts still run.
+      - name: Check out the rules repo
+        if: steps.cfg.outputs.rules_repo != ''
+        continue-on-error: true
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ steps.cfg.outputs.rules_repo }}
+          ref: ${{ steps.cfg.outputs.rules_ref }}
+          path: .rules
+          token: ${{ steps.token.outputs.token }}
+          persist-credentials: false
+
+      # Keep our scaffolding out of the target repo's git status, so stage 4
+      # cannot sweep it into a commit.
+      - name: Hide the scaffolding from git
+        run: printf '.control/\n.rules/\n' >> .git/info/exclude
+
+      - name: Guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          TARGET: ${{ inputs.target_repo }}
+          ISSUE: ${{ inputs.issue_number }}
+          PR: ${{ inputs.pr_number }}
+          MAX_ITER: ${{ steps.cfg.outputs.max_iterations }}
+          MAX_DIFF: ${{ steps.cfg.outputs.max_diff_lines }}
+          STAGE: ${{ inputs.stage }}
+        run: python3 .control/scripts/guard.py >> "$GITHUB_OUTPUT"
+
+      - name: Compose the prompt
+        if: steps.guard.outputs.run == 'true'
+        id: prompt
+        env:
+          STAGE: ${{ inputs.stage }}
+          TARGET_REPO: ${{ inputs.target_repo }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          BASE_SHA: ${{ steps.guard.outputs.base_sha }}
+          HEAD_SHA: ${{ steps.guard.outputs.head_sha }}
+          DRY_RUN: ${{ steps.cfg.outputs.dry_run }}
+          VERIFY: ${{ steps.cfg.outputs.verify }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MODEL: ${{ inputs.model || steps.cfg.outputs.model || vars.AGENT_MODEL || 'claude-sonnet-5' }}
+        run: python3 .control/scripts/compose_prompt.py >> "$GITHUB_OUTPUT"
+
+      - name: Run the agent
+        if: steps.guard.outputs.run == 'true'
+        id: agent
+        continue-on-error: true
+        timeout-minutes: ${{ fromJSON(steps.cfg.outputs.timeout_minutes) }}
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.token.outputs.token }}
+          # track_progress creates the comment the agent's final message lands in.
+          # Without it the action posts nothing and that message is discarded --
+          # the stage runs, costs money and vanishes. Learned in care_ci.
+          track_progress: true
+          use_sticky_comment: true
+          prompt: ${{ steps.prompt.outputs.text }}
+          claude_args: >-
+            --model ${{ inputs.model || steps.cfg.outputs.model || vars.AGENT_MODEL || 'claude-sonnet-5' }}
+            --max-turns ${{ steps.cfg.outputs.max_turns }}
+            --allowedTools "${{ steps.cfg.outputs.tools }}"
+
+      # A stage that neither moves the label nor says why has stalled, and a
+      # stalled pipeline looks identical to a finished one. Make it loud.
+      - name: Verify the transition
+        if: steps.guard.outputs.run == 'true' && steps.cfg.outputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          TARGET: ${{ inputs.target_repo }}
+          ISSUE: ${{ inputs.issue_number }}
+          PR: ${{ inputs.pr_number }}
+          STAGE: ${{ inputs.stage }}
+          AGENT_OUTCOME: ${{ steps.agent.outcome }}
+        run: python3 .control/scripts/verify_transition.py
+
+      - name: Record the stage in the state block
+        if: steps.guard.outputs.run == 'true' && steps.cfg.outputs.dry_run != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          HEAD_SHA: ${{ steps.guard.outputs.head_sha }}
+        run: |
+          args=(set --repo "${{ inputs.target_repo }}"
+                --issue "${{ inputs.issue_number }}"
+                --stage "${{ inputs.stage }}")
+          [ -n "$HEAD_SHA" ] && args+=(--sha "$HEAD_SHA")
+          python3 .control/scripts/state.py "${args[@]}"
+
+      # Observability: every run leaves a trace, per AI_Learnings/05-agents.
+      - name: Keep the run trace
+        if: always() && steps.guard.outputs.run == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-${{ inputs.stage }}-issue${{ inputs.issue_number }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/agent-prompt.md
+            ${{ runner.temp }}/agent-guard.json
+          retention-days: 90
+          if-no-files-found: warn
+
+      - name: Skipped
+        if: steps.guard.outputs.run != 'true'
+        run: |
+          echo "::notice::Stage ${{ inputs.stage }} skipped. ${{ steps.guard.outputs.reason }}"

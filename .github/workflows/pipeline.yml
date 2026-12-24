@@ -1,0 +1,89 @@
+name: Agent pipeline (self)
+
+# This control plane's own caller. It is both the sandbox -- issues raised here
+# exercise the pipeline against this repo's own code -- and the reference
+# example that install/caller-workflow.yml is copied from.
+#
+# The difference from the drop-in caller: it calls the engine by local path,
+# and it adds workflow_dispatch so a single stage can be fired by hand. That
+# manual path is the prompt-tuning loop. Use it with dry_run: true in
+# config/repos.yml until a stage's output is worth trusting.
+
+on:
+  issues:
+    types: [labeled]
+  pull_request_target:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Stage to run
+        required: true
+        type: choice
+        options:
+          - 1-product-owner
+          - 2-architect
+          - 3-senior-architect
+          - 4-senior-dev
+          - 5-dev-reviewer
+          - 6-architect-reviewer
+      issue_number:
+        description: Issue number
+        required: true
+        type: string
+      pr_number:
+        description: Pull request number (stages 5 and 6 only)
+        required: false
+        type: string
+        default: '0'
+      model:
+        description: Model override (blank uses the configured default)
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+
+  resolve:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.label.name, 'agent:')
+    runs-on: ubuntu-latest
+    outputs:
+      stage: ${{ steps.map.outputs.stage }}
+      issue: ${{ steps.map.outputs.issue }}
+      pr: ${{ steps.map.outputs.pr }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - id: map
+        env:
+          EVENT: ${{ github.event_name }}
+          LABEL: ${{ github.event.label.name }}
+          IS_PR: ${{ github.event_name == 'pull_request_target' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          IN_STAGE: ${{ inputs.stage }}
+          IN_ISSUE: ${{ inputs.issue_number }}
+          IN_PR: ${{ inputs.pr_number }}
+        # Unlike the drop-in caller, this reads config/stages.yml directly --
+        # it is in the same repo, so there is no copy to drift.
+        run: python3 scripts/resolve_trigger.py >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: resolve
+    if: needs.resolve.outputs.stage != ''
+    uses: ./.github/workflows/agent-stage.yml
+    with:
+      stage: ${{ needs.resolve.outputs.stage }}
+      target_repo: ${{ github.repository }}
+      issue_number: ${{ fromJSON(needs.resolve.outputs.issue) }}
+      pr_number: ${{ fromJSON(needs.resolve.outputs.pr) }}
+      model: ${{ inputs.model || '' }}
+    secrets: inherit
