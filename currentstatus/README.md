@@ -5,7 +5,7 @@
 Rewritten whenever something material changes. If the date below is stale, trust the
 repository over this page and say so.
 
-**As of 2026-12-24, 08:20 UTC.**
+**As of 2026-12-24, 09:05 UTC.**
 
 ---
 
@@ -162,6 +162,7 @@ The riskiest remaining step is stage 4, which writes code. It has never run.
 
 | Question | File |
 |---|---|
+| What is wrong in care-learnings? | [care-learnings-defects.md](./care-learnings-defects.md) |
 | How do I set this up and run it? | [docs/walkthrough.md](../docs/walkthrough.md) |
 | What is the plan? | [docs/roadmap.md](../docs/roadmap.md) |
 | How do I test a change? | [docs/testing.md](../docs/testing.md) |
