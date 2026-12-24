@@ -4,7 +4,8 @@ Where this is, what comes next, and the gate that has to pass before each step c
 done. Phases are ordered by cost: everything free happens before anything that spends a
 token, and every agent runs in dry run before any of them can move state.
 
-Updated 2026-12-24. Phases 0 and 1 done; phase 2 is next.
+Updated 2026-12-24. Phases 0-2 done. The CARE rulesets now exist and are wired in;
+phase 3 is next, and is where the remaining work is.
 
 This is the plan at phase level. For the commands, see
 [walkthrough.md](./walkthrough.md).

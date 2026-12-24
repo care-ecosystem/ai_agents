@@ -11,6 +11,11 @@ repository over this page and say so.
 
 ## In one paragraph
 
+**The agents now have CARE rules — but they have not read them yet.** The consolidated per-role
+rulesets are written and the pipeline is wired to load them; two manual steps stand between here
+and proving it changed anything. Before this, `grep -ci care` across all six stage prompts
+returned 0 six times.
+
 **Stage 1 works end to end.** It read issue #2, wrote a requirement under all seven
 required headings, and posted it as a dry-run comment without moving any label — run
 51543965494, about `$0.15`. No bugs are open. What remains is the part that takes time and
@@ -22,14 +27,30 @@ anything, and nothing has been evaluated. No agent has written a line of code.
 | | |
 |---|---|
 | Scaffold | 6 agent prompts + specs, state machine as config, one reusable engine, 8 docs |
-| Self-test | **27 checks, green** locally and in CI |
+| Self-test | **28 checks, green** locally and in CI |
+| CARE rulesets | Written — `principles.md` 61→236 lines, a new `design-reviewer.md`, four rewritten roles |
+| Pipeline wiring | Each stage mapped to its ruleset; engine warns if the checkout is missing |
 | Setup | GitHub App `care-agents` (App ID 6374971) installed on `care-ecosystem/ai_agents`, 3 secrets, `AGENT_MODEL` |
 | Labels | 12 `agent:*` labels created |
 | Sandbox | Issue [#2](https://github.com/care-ecosystem/ai_agents/issues/2) "Label sync is all-or-nothing" |
 | **Stage 1, working** | Posted a requirement to issue [#2](https://github.com/care-ecosystem/ai_agents/issues/2) — seven headings, dry-run prefixed, no labels moved |
 
+## Blocked on you — two manual steps
+
+Neither can be scripted, and nothing downstream works until both are done.
+
+1. **Merge [my_skills PR #1](https://github.com/jagankumar-egov/my_skills/pull/1).** The pipeline
+   reads `rules_ref: main`, so the rulesets have to be there.
+2. **Install the `care-agents` App on `jagankumar-egov/my_skills`** —
+   https://github.com/settings/apps/care-agents/installations → add that repository. Contents:
+   read is enough. Without it the rules checkout 404s, the engine warns, and every stage silently
+   falls back to its generic prompt.
+
+Then the verification below is a single command.
+
 ## What is not done
 
+- **The rules have never reached a model.** Written, wired, unproven.
 - **Stage 1's output does not yet pass its own quality gates.** Two failures, below.
 - **Stages 2–6 have never produced output.** Only stage 1 has run.
 - **No prompt has been tuned.** Roadmap phase 3 — the bulk of the remaining work.
@@ -108,10 +129,17 @@ agents. Worth skimming for whether the class of mistake concerns you.
 
 ## What to do next
 
-**1. Read the comment on issue #2** and decide whether you agree with the assessment
-above. That judgement is yours, not mine, and it sets the bar for every stage after it.
+**1. Do the two manual steps above.**
 
-**2. Fix the two gate failures in `agents/1-product-owner/PROMPT.md`**, then re-run:
+**2. Re-run stage 1 and compare against the existing comment on issue #2.** This is the whole
+test of whether the ruleset work achieved anything — the previous run failed exactly two gates,
+and both are things the rules now state explicitly:
+
+- does it name which rung of the cheapest-yes ladder it landed on?
+- does it say instance-level or facility-level?
+
+Check the run log first for `::notice::CARE rules loaded:`. If it says `::warning::No rules at`
+instead, step 2 above is not done and the comparison is meaningless.
 
 ```bash
 gh workflow run pipeline.yml --repo care-ecosystem/ai_agents \
