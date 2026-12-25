@@ -1,6 +1,6 @@
 # BUG-0016 · A private control plane cannot be called by anything
 
-**State:** 🟡 **WORKAROUND** 2026-12-25 — option 1 taken, **not yet verified by a run** ·
+**State:** 🟢 **FIXED** 2026-12-25 — verified by a run that reached the engine ·
 **Severity: was Critical** · **Found** 2026-12-24 ·
 **Affects:** every governed repository other than the control plane itself
 
@@ -139,26 +139,36 @@ The `access_level` step from the first fix is gone with it — GitHub rejects it
 public repository (`Access policy only applies to internal and private repositories`), which is
 the clearest possible confirmation that it was never the blocker.
 
-## Why this is not 🟢 FIXED
+## Verified, 2026-12-25
 
-**No run has used it.** Not one stage has executed since the prompts moved, in any repository.
-What is confirmed is the visibility rule and the shape of the fix; what is not confirmed is that
-a public caller reaches the engine, that the rules token can read a rules repository **under a
-different account from the target** (the failure mode of
-[BUG-0010](./BUG-0010-rules-token-wrong-installation.md), and the arrangement in use), or that
-`compose_prompt.py` finds the prompts under `.rules/agent_pipeline/`.
+[Run 51774310370](https://github.com/care-ecosystem/care_radiology_test/actions/runs/51774310370),
+fired by labelling `care_radiology_test#1` with `agent:ready`:
 
-This file already records what happens when a plausible fix is written down as a resolved one:
-the first `access_level` fix was *"recorded as resolved before it was verified, which was wrong"*.
-Twice would be a pattern.
+```
+Set up job                               success     <- the engine resolved
+Check credentials are present            failure
+Split the target repository              skipped
+Decide whether this run is publicly visible  skipped
+... every remaining engine step           skipped
+```
 
-**To close it:** label `care-ecosystem/care_radiology_test#1` with `agent:ready` — it is
-`dry_run: true`, so the cost is about $0.15 and nothing is written. Green, with a comment on the
-issue and `::notice::CARE rules loaded:` in the log, closes this and confirms BUG-0010's fix
-across accounts at the same time.
+**That is the fix.** The symptom was zero seconds, no job, no log — GitHub refusing the
+reference before parsing it. There is now a job, running `agent-stage.yml` from this repository,
+listing all twenty-eight of its steps. A public caller reaches a public engine.
+
+It fails at its own first gate, on missing secrets, which is
+[BUG-0020](./BUG-0020-secrets-set-on-the-control-plane-only.md) and a different problem. An
+earlier run the same day, 51749107801, failed identically — so the engine had in fact been
+reachable since the split; what had not happened was anyone reading past the red cross.
+
+What is still unverified is everything downstream of the preflight: the rules checkout across
+accounts, and `compose_prompt.py` finding the prompts under `.rules/agent_pipeline/`. Those are
+tracked where they belong — [BUG-0010](./BUG-0010-rules-token-wrong-installation.md) and
+BUG-0020 — not here.
 
 ## What it cost to fix
 
 A second defect, immediately: making the control plane public made every run's artifacts public
 too, including the prompts the split had just made private.
-See [BUG-0017](./BUG-0017-run-trace-publishes-the-private-prompts.md).
+See [BUG-0017](./BUG-0017-run-trace-publishes-the-private-prompts.md). A third followed from the
+same change — [BUG-0019](./BUG-0019-split-switched-off-the-invariant-ci-enforces.md).

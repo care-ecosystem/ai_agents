@@ -35,9 +35,21 @@ a repository, and making it public, does more than move files:
   write-tool invariant was not being checked at all. A `Write` grant to any analysis stage would
   have merged green. Restored; invariant 2 still cannot be checked in CI.
 
-**Nothing has run since the split.** Not one stage, in any repository. The engine resolving
-prompts from `.rules/agent_pipeline/` has never executed, which is why
-[BUG-0016](../bugs/BUG-0016-private-control-plane-not-callable.md) is 🟡 and not 🟢.
+**The engine is reachable, and one step is in the way.**
+[BUG-0016](../bugs/BUG-0016-private-control-plane-not-callable.md) is **closed** — labelling
+`care_radiology_test#1` produced a real job running `agent-stage.yml` from this repository, where
+before there was no job at all. It then died on its own first step:
+
+```
+##[error]Missing secret(s): AGENT_APP_ID AGENT_APP_PRIVATE_KEY CLAUDE_CODE_OAUTH_TOKEN
+```
+
+The secrets were set on `ai_agents`, and a called workflow inherits the **caller's** secrets, not
+those of the repository it is defined in — so no governed repo but the control plane can run a
+stage. That is [BUG-0020](../bugs/BUG-0020-secrets-set-on-the-control-plane-only.md), it is the
+only thing in the way, and **it needs whoever holds the App's private key** (see "What to do
+next"). Everything past the preflight — the rules checkout across accounts, the prompts being
+found under `.rules/agent_pipeline/` — is still unexercised.
 
 ## In one paragraph
 
@@ -84,11 +96,11 @@ anything, and nothing has been evaluated. No agent has written a line of code.
 
 ## Open bugs
 
-**Three, all 🟡 workarounds.** Full list: [bugs/](../bugs/README.md).
+**Three.** One 🔴 open and blocking, two 🟡 workarounds. Full list: [bugs/](../bugs/README.md).
 
 | | | |
 |---|---|---|
-| [BUG-0016](../bugs/BUG-0016-private-control-plane-not-callable.md) | A public repo cannot call a private control plane | Fix applied — the control plane is public. **Unverified: no run has used it.** One dry-run label on `care_radiology_test#1` closes it |
+| [BUG-0020](../bugs/BUG-0020-secrets-set-on-the-control-plane-only.md) | The four secrets exist only on `ai_agents` | **Blocking.** Needs the App private key, which GitHub will not give back — regenerate it if the local copy was deleted. Four `gh secret set --org … --visibility all` commands |
 | [BUG-0017](../bugs/BUG-0017-run-trace-publishes-the-private-prompts.md) | The run trace published the private prompts | Fixed in the engine. **Thirteen artifacts are still public** — deleting them is irreversible and they are the only record of those runs |
 | [BUG-0019](../bugs/BUG-0019-split-switched-off-the-invariant-ci-enforces.md) | The validator stopped enforcing invariant 1 in CI | Restored and verified against a checkout-less copy. **Invariant 2 cannot be checked in CI** while the prompts are private — `guard.py` is what actually holds the gate |
 
@@ -208,14 +220,19 @@ the control plane, so nothing about serving a second repository was ever exercis
 
 ## What to do next
 
-**0. Decide about the thirteen public artifacts.** They hold the prompts in full. Deleting them
-is irreversible; the command and a note about downloading them first are in
-[BUG-0017](../bugs/BUG-0017-run-trace-publishes-the-private-prompts.md).
+**0. Set the four secrets at the organisation.** Nothing else can happen first — see
+[BUG-0020](../bugs/BUG-0020-secrets-set-on-the-control-plane-only.md). `--visibility all`
+matters: the CARE fleet is public and the default does not reach it. If the App's private key
+was deleted locally as step 2 of setup.md instructs, generate a fresh one on the App's settings
+page; it invalidates the old key, not the installation.
 
-**0b. Verify the split with one dry run.** Label `care-ecosystem/care_radiology_test#1` with
-`agent:ready`. About `$0.15`, writes nothing, and it is the only thing that closes BUG-0016 —
-it proves at once that a public caller reaches the engine, that the rules token can read a repo
-under a different account, and that the prompts are found where the engine now looks.
+**0b. Then re-fire the dry run.** Remove and re-apply `agent:ready` on
+`care-ecosystem/care_radiology_test#1` — re-applying a label that is already there raises no
+event. About `$0.15`, writes nothing, and it exercises the two things still unproven: the rules
+checkout across accounts, and the prompts being found under `.rules/agent_pipeline/`.
+
+*(The thirteen public artifacts holding the prompts were downloaded and deleted on 2026-12-25.
+The copies are outside this repository, in `ai_agents_private_run_traces/` beside it.)*
 
 **1. Do the two manual steps above.**
 
