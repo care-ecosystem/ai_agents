@@ -5,6 +5,12 @@ Config, prompts, docs and workflows each describe the same state machine. They
 drift. This catches the drift, and enforces the two invariants the design rests
 on: only a human applies the build gate, and only one stage may write code.
 
+The prompts live in a private repo, so CI runs this without them. Everything
+that can be checked from config alone -- the write-tool invariant included --
+runs anyway; only the checks that read PROMPT.md and SPEC.md are skipped, and
+they say so. The human-gate invariant is one of those, and it is the gap: see
+bugs/BUG-0019.
+
     python3 scripts/validate.py          # exits 1 on any failure
     python3 scripts/validate.py --list   # print the derived state machine
 """
@@ -50,9 +56,35 @@ def main():
     # --- every stage is complete and self-consistent -----------------------
     all_labels = set(control)
     if PROMPTS is None:
-        ok("no rules checkout found; prompt checks skipped "
-           "(set CARE_RULES_PATH to include them)")
+        ok("no rules checkout found; the checks that read PROMPT.md and SPEC.md "
+           "are skipped (set CARE_RULES_PATH to include them). The invariants "
+           "below come from config and still run.")
+
     for key, s in stages.items():
+        # --- everything derivable from config, which must run everywhere ----
+        # Including CI, which has no rules checkout: these are the invariants,
+        # and an invariant that stops being checked where nobody is looking is
+        # not an invariant. See bugs/BUG-0019.
+        all_labels.add(s["trigger"])
+        for extra in s.get("also_trigger") or []:
+            all_labels.add(extra["label"])
+        all_labels.update(s["emits"])
+
+        # --- invariant 1: only stage 4 may write ---------------------------
+        tools = base_tools | set(s.get("tools") or [])
+        writers = tools & WRITE_TOOLS
+        if writers and key not in MAY_WRITE:
+            fail(f"{key}: granted write tools {sorted(writers)} but only "
+                 f"{sorted(MAY_WRITE)} may write code")
+        if key in MAY_WRITE and not writers:
+            fail(f"{key}: is the build stage but has no write tool")
+
+        # Deliberately not named "on": YAML 1.1 parses a bare `on` key as the
+        # boolean True, so the value silently becomes unreadable.
+        if s.get("target") not in {"issue", "pull_request"}:
+            fail(f"{key}: 'target' must be issue or pull_request, got {s.get('target')!r}")
+
+        # --- everything that needs the prompts ------------------------------
         if PROMPTS is None:
             continue
         d = PROMPTS / "agent_pipeline" / key
@@ -77,26 +109,14 @@ def main():
         # The prompt must name the labels it is driven by and emits, or the
         # agent cannot move the pipeline on.
         trigger = s["trigger"]
-        all_labels.add(trigger)
         if trigger not in prompt:
             fail(f"{key}/PROMPT.md: does not mention its trigger label '{trigger}'")
         for extra in s.get("also_trigger") or []:
-            all_labels.add(extra["label"])
             if extra["label"] not in prompt:
                 fail(f"{key}/PROMPT.md: does not mention rework trigger '{extra['label']}'")
         for e in s["emits"]:
-            all_labels.add(e)
             if e not in prompt:
                 fail(f"{key}/PROMPT.md: does not mention its exit label '{e}'")
-
-        # --- invariant 1: only stage 4 may write ---------------------------
-        tools = base_tools | set(s.get("tools") or [])
-        writers = tools & WRITE_TOOLS
-        if writers and key not in MAY_WRITE:
-            fail(f"{key}: granted write tools {sorted(writers)} but only "
-                 f"{sorted(MAY_WRITE)} may write code")
-        if key in MAY_WRITE and not writers:
-            fail(f"{key}: is the build stage but has no write tool")
 
         # --- invariant 2: no agent applies the human gate ------------------
         # Mentioning it to forbid it is fine; instructing an --add-label is not.
@@ -104,11 +124,6 @@ def main():
             if HUMAN_GATE in line and "--add-label" in line:
                 fail(f"{key}/PROMPT.md: appears to apply the human gate "
                      f"'{HUMAN_GATE}': {line.strip()[:80]}")
-
-        # Deliberately not named "on": YAML 1.1 parses a bare `on` key as the
-        # boolean True, so the value silently becomes unreadable.
-        if s.get("target") not in {"issue", "pull_request"}:
-            fail(f"{key}: 'target' must be issue or pull_request, got {s.get('target')!r}")
 
     # --- the chain actually connects ---------------------------------------
     emitted = {e for s in stages.values() for e in s["emits"]}

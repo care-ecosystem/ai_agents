@@ -18,8 +18,8 @@ prompts, `_shared/` and the CARE rulesets now live in a private rules repo named
 `AGENT_RULES_REPO` **secret** and checked out at run time. Mechanism public, judgment private:
 the split `care_ci` already uses.
 
-**It cost two defects, both found the same day, both the same blind spot** — making a repository
-public does more than publish its files:
+**It cost three defects, all found the same day, all the same blind spot** — moving files out of
+a repository, and making it public, does more than move files:
 
 - [BUG-0017](../bugs/BUG-0017-run-trace-publishes-the-private-prompts.md) — every run uploaded
   the composed prompt as an artifact, and artifacts follow the repository's read access. The
@@ -28,6 +28,12 @@ public does more than publish its files:
   decision, below.
 - [BUG-0018](../bugs/BUG-0018-rules-repo-named-in-a-public-repo.md) — the private repo was named
   in a bug file and in a hard-coded path. Fixed.
+
+- [BUG-0019](../bugs/BUG-0019-split-switched-off-the-invariant-ci-enforces.md) — **CI had been
+  red on `main` since the split and nobody looked.** The validator ran its per-stage checks only
+  when the prompts were present, so in CI — which has no checkout of the private repo — the
+  write-tool invariant was not being checked at all. A `Write` grant to any analysis stage would
+  have merged green. Restored; invariant 2 still cannot be checked in CI.
 
 **Nothing has run since the split.** Not one stage, in any repository. The engine resolving
 prompts from `.rules/agent_pipeline/` has never executed, which is why
@@ -78,12 +84,13 @@ anything, and nothing has been evaluated. No agent has written a line of code.
 
 ## Open bugs
 
-**Two, both 🟡 workarounds.** Full list: [bugs/](../bugs/README.md).
+**Three, all 🟡 workarounds.** Full list: [bugs/](../bugs/README.md).
 
 | | | |
 |---|---|---|
 | [BUG-0016](../bugs/BUG-0016-private-control-plane-not-callable.md) | A public repo cannot call a private control plane | Fix applied — the control plane is public. **Unverified: no run has used it.** One dry-run label on `care_radiology_test#1` closes it |
 | [BUG-0017](../bugs/BUG-0017-run-trace-publishes-the-private-prompts.md) | The run trace published the private prompts | Fixed in the engine. **Thirteen artifacts are still public** — deleting them is irreversible and they are the only record of those runs |
+| [BUG-0019](../bugs/BUG-0019-split-switched-off-the-invariant-ci-enforces.md) | The validator stopped enforcing invariant 1 in CI | Restored and verified against a checkout-less copy. **Invariant 2 cannot be checked in CI** while the prompts are private — `guard.py` is what actually holds the gate |
 
 Fifteen others found and closed. The shape below is still the one to watch for.
 

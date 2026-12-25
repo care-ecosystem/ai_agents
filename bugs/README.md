@@ -43,6 +43,7 @@ Copy the shape of any existing file. The four sections that are not optional:
 
 | | Bug | State | Where |
 |---|---|---|---|
+| [BUG-0019](./BUG-0019-split-switched-off-the-invariant-ci-enforces.md) | **The split switched off the invariant CI says it enforces** — a stage-1 `Write` grant passed CI for a day. Invariant 1 restored; invariant 2 cannot be checked in CI at all | 🟡 **WORKAROUND** | every config change |
 | [BUG-0017](./BUG-0017-run-trace-publishes-the-private-prompts.md) | **The run trace publishes the prompts the split just made private** — fixed in the engine; 13 artifacts are still public and deleting them is irreversible | 🟡 **WORKAROUND** | every public target |
 | [BUG-0016](./BUG-0016-private-control-plane-not-callable.md) | **A public repo cannot call a private control plane** — and the real CARE repos are all public. The control plane is public now, and **no run has exercised it** | 🟡 **WORKAROUND** | every public target |
 
