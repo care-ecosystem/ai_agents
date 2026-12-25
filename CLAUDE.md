@@ -8,9 +8,11 @@ Read [docs/pipeline.md](docs/pipeline.md) before changing anything here.
 
 ## What is where
 
-- `agents/<stage>/PROMPT.md` — what an agent is actually told. The judgment.
-- `agents/<stage>/SPEC.md` — what it is meant to do, in the `care_agents` spec format.
-- `agents/_shared/` — the contract and context primer prepended to every stage.
+- **The prompts are not in this repo.** `agent_pipeline/<stage>/PROMPT.md` (what an
+  agent is told — the judgment), its `SPEC.md`, and `agent_pipeline/_shared/` (the
+  contract and context primer prepended to every stage) live in the **private rules
+  repo**, named by the `AGENT_RULES_REPO` secret and checked out at run time into
+  `.rules/`. This repo is public and holds the mechanism only.
 - `config/stages.yml` — the state machine as data. **The single source of truth.**
 - `config/repos.yml` — governed repositories and their terms.
 - `.github/workflows/agent-stage.yml` — the engine, called by every target repo.
@@ -29,9 +31,10 @@ These are not preferences. CI fails on the first two; the engine enforces the th
 
 ## Changing things
 
-**A prompt** — edit `agents/<stage>/PROMPT.md` and commit to `main`. Every governed repo
-picks it up on its next run. Before trusting it: set `dry_run: true` in `config/repos.yml`
-and fire the stage by hand with
+**A prompt** — edit `agent_pipeline/<stage>/PROMPT.md` **in the private rules repo** and
+commit to its `main`. Nothing changes here, and every governed repo picks it up on its
+next run. Before trusting it: set `dry_run: true` in `config/repos.yml` and fire the
+stage by hand with
 `gh workflow run pipeline.yml -f stage=<stage> -f issue_number=<n>`.
 
 **A stage, a label, or a budget** — edit `config/stages.yml`, then update
@@ -52,6 +55,10 @@ prompts, docs and caller still describe the same state machine.
 - **The default `GITHUB_TOKEN` cannot trigger downstream workflows.** The GitHub App
   token is what makes the chain a chain. Removing it breaks the pipeline in a way that
   looks like success.
+- **This repo is public; so is every run.** A called workflow's job runs in the
+  *caller's* repository, and both its logs and its artifacts follow that repository's
+  read access. Never write prompt or rules content into either — `compose_prompt.py`
+  redacts the run trace when the run is public. See `bugs/BUG-0017`.
 - Scripts are stdlib-only plus `pyyaml`, and shell out to `gh`.
 
 ## When you find a defect, file it

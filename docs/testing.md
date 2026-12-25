@@ -99,13 +99,21 @@ for stage 1: are all seven headings there, is the cheapest-yes rung named, do th
 acceptance criteria include a failure path, and is there any implementation detail that
 should not be there?
 
-Repeat per stage, tuning `agents/<stage>/PROMPT.md` between runs. **This is the whole
+Repeat per stage, tuning `agent_pipeline/<stage>/PROMPT.md` in the private rules repo
+between runs. **This is the whole
 prompt-tuning loop, and it is where the real work is.** A stage that produces weak output
 here will produce weak output in the chain, only later and after five other stages have
 built on it.
 
-Every run uploads the exact composed prompt and the guard's decision as an artifact, kept
-90 days — download it when output surprises you.
+Every run uploads the guard's decision and a prompt trace as an artifact, kept 90 days —
+download it when output surprises you.
+
+On a **private** repository that trace is the composed prompt itself. On a **public** one it
+is a digest — stage, model, rules commit, and the prompt's sha256 — because an artifact is
+readable by anyone who can read the repository, and the prompts are private (`bugs/BUG-0017`).
+To see what a public run was actually given, check the rules repo out at the commit named in
+the trace and recompose; the trace carries the command, and the sha256 tells you whether you
+rebuilt the same thing.
 
 ---
 

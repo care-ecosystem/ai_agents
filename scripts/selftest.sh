@@ -56,6 +56,38 @@ for s in $([ -n "$RULES_LOCAL" ] && echo 1-product-owner 2-architect 3-senior-ar
 done
 
 echo
+echo "A public run does not publish the prompts"
+# Both halves, deliberately. BUG-0017 was a leak of omission, and a test that
+# only checked the redacted case would stay green if the trace were redacted
+# always and the private-run record quietly lost.
+if [ -z "$RULES_LOCAL" ]; then
+  ok "skipped -- no rules checkout"
+else
+  TR=$(mktemp -d)
+  trace(){ STAGE=2-architect TARGET_REPO=care-ecosystem/ai_agents ISSUE_NUMBER=1 PR_NUMBER=0 \
+     BASE_SHA=a HEAD_SHA=b MODEL=m VERIFY=v RUN_URL=u DRY_RUN=false \
+     PROMPTS_ROOT="$RULES_LOCAL" RUNNER_TEMP="$TR" PUBLIC_RUN="$1" \
+     python3 scripts/compose_prompt.py >/dev/null 2>&1; }
+
+  trace false
+  if [ "$(wc -c < "$TR/agent-prompt.md")" -gt 4000 ] && ! grep -q REDACTED "$TR/agent-prompt.md"; then
+    ok "a private run still records the prompt in full"
+  else
+    bad "a private run no longer records the prompt -- the trace tells you nothing"
+  fi
+  # One long line of the real prompt, used as the thing that must not reappear.
+  MARK=$(grep -m1 -E '.{60,}' "$TR/agent-prompt.md")
+
+  trace true
+  if grep -q REDACTED "$TR/agent-prompt.md" && ! grep -qF "$MARK" "$TR/agent-prompt.md"; then
+    ok "a public run records a digest, not the prompt -- bugs/BUG-0017"
+  else
+    bad "a public run writes the private prompts into a public artifact -- bugs/BUG-0017"
+  fi
+  rm -rf "$TR"
+fi
+
+echo
 echo "Only the build stage may write"
 for s in 1-product-owner 2-architect 3-senior-architect 5-dev-reviewer 6-architect-reviewer; do
   if STAGE=$s TARGET=care-ecosystem/ai_agents python3 scripts/stage_env.py 2>/dev/null \

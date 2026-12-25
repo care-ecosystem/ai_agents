@@ -73,7 +73,8 @@ work is a guess, including the ones in those specs.
 That chapter's rule is "climb only when forced", and this sits at level 5, multi-agent —
 the top. The justification is the tool-permission separation above. Two of its other
 requirements are met: step budgets (`max_turns`, `timeout_minutes`, `max_iterations`) and
-observability (every run uploads its composed prompt and guard decision for 90 days).
+observability (every run uploads its guard decision and a prompt trace for 90 days --
+in full on a private repository, as a digest on a public one; see below).
 
 Its pre-flight checklist asks for an eval set before an agent runs unattended. There is
 none. `dry_run` is the mitigation, and it is weaker than an eval set.
@@ -105,16 +106,34 @@ here. An engine change is a commit here and needs no tag move anywhere. And an a
 either — the control-plane checkout is tokenless and read-only, and the rules token is
 `permission-contents: read`.
 
+### What the split does not buy
+
+Making the engine public made **the run** public, and the run writes things down. A called
+workflow's job executes in the caller's repository, so its logs and its artifacts belong to that
+repository and follow its read access. The observability step was uploading the composed prompt —
+the private prompts, verbatim, to a public repository, for 90 days. Thirteen of them were already
+there. See [BUG-0017](../bugs/BUG-0017-run-trace-publishes-the-private-prompts.md).
+
+The trace is now a digest on a public run: stage, model, rules commit, and the prompt's sha256.
+That keeps what observability is for — you can prove which prompt produced a given output, and
+rebuild it byte for byte if you hold the rules repo — without the artifact being the leak.
+
+The general rule, which is easy to lose: **the boundary is not the repository, it is the run.**
+Anything a step prints or uploads is as public as the repository the job runs in. That is also
+why `AGENT_RULES_REPO` is a secret and not a variable.
+
 ## Choices worth knowing about
 
 **One engine workflow, not six.** The stages differ only in prompt, tool allowlist and
 turn budget. Six near-identical workflow files drift; one reading `config/stages.yml`
 cannot.
 
-**Prompts live here, not in target repos.** Changing a prompt is a commit to `main` and
-takes effect everywhere on the next run. Copied from `care_ci`, which puts the mechanism
-in a public repo and the judgment in a rules repo checked out at run time. The same
-indirection is available per-repo as `rules_repo` in `config/repos.yml`.
+**Prompts live in the control plane's rules repo, not in target repos.** Changing a
+prompt is one commit to the private rules repo and takes effect everywhere on the next
+run — no target repository, and not even this one, has to change. Copied from `care_ci`,
+which puts the mechanism in a public repo and the judgment in a rules repo checked out at
+run time. The same indirection is available per-repo as `rules_repo` in
+`config/repos.yml`.
 
 **Labels, not a GitHub Project.** All state is in labels and one hidden comment. A
 Projects v2 board needs a write-scoped token and node IDs in config, for something
@@ -126,8 +145,15 @@ boolean `true`, which made the value silently unreadable. Found by the validator
 **`pull_request_target`, not `pull_request`.** Label events on pull requests need
 repository context and secrets. This is a known risk surface: it runs with the base
 repo's secrets. Mitigated because the pipeline only acts on pull requests its own stage ④
-created on a branch in the same repository — but if this is ever pointed at a repository
-that accepts fork pull requests, that needs revisiting before it is.
+created on a branch in the same repository.
+
+**That mitigation is now the only one, and the targets are public.** The note here used to
+say this needed revisiting "if this is ever pointed at a repository that accepts fork pull
+requests". It is: `care_radiology_test` is public, and `care` and `care_fe` are the point
+of the exercise. A fork pull request labelled `agent:in-review` would run stages ⑤–⑥ with
+the App token and the Claude token present, against a diff an outsider wrote. Nothing
+checks `github.event.pull_request.head.repo.fork` today. **Open, and it should be closed
+before any public repository is taken out of `dry_run`.**
 
 ## Known gaps
 
@@ -140,3 +166,8 @@ that accepts fork pull requests, that needs revisiting before it is.
   on the same files. Nothing detects that.
 - **Secrets reach every governed repository.** Scoping the GitHub App narrowly is the
   only control, and it is a weak one if the App is installed widely.
+- **Fork pull requests are not refused.** See `pull_request_target` above. Nothing
+  distinguishes a pull request stage ④ opened from one a stranger opened.
+- **Logs are public on every governed repo.** A stage that prints what it read prints it
+  to the world. The redaction in `compose_prompt.py` covers the artifact, not an agent
+  that decides to quote a ruleset into a comment.

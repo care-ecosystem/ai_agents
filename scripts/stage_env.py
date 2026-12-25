@@ -90,8 +90,9 @@ def main():
 
     if not out["rules_repo"]:
         print("::error::No rules repo. The prompts and the CARE rules both live there, "
-              "so nothing can run. Set the org Actions variable AGENT_RULES_REPO to "
-              "owner/repo, or set rules_repo for this repo in config/repos.yml.",
+              "so nothing can run. Set the AGENT_RULES_REPO secret -- organisation-wide "
+              "and visible to public repositories -- to owner/repo, or set rules_repo "
+              "for this repo in config/repos.yml.",
               file=sys.stderr)
         sys.exit(1)
 

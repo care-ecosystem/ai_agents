@@ -65,10 +65,24 @@ multi-line and must include the `BEGIN`/`END` lines:
 gh secret set AGENT_APP_ID            --repo care-ecosystem/ai_agents --body "1234567"
 gh secret set AGENT_APP_PRIVATE_KEY   --repo care-ecosystem/ai_agents < $KEY
 gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo care-ecosystem/ai_agents
+gh secret set AGENT_RULES_REPO        --repo care-ecosystem/ai_agents --body "owner/rules-repo"
 ```
 
 `CLAUDE_CODE_OAUTH_TOKEN` is the same secret `care_ci` already uses. Get one with
 `claude setup-token`, which prints a token to paste at the prompt.
+
+`AGENT_RULES_REPO` names the private repository holding the prompts and the CARE rules —
+see step 4. It is a **secret** rather than a variable only because this repository is
+public and so are its Actions logs: GitHub masks secrets and prints variables verbatim.
+
+**Set all four at the organisation, not on each repository.** Callers pass what they can
+see with `secrets: inherit`, so a secret that exists only here reaches no other governed
+repo. If the organisation's secret visibility is set to private repositories only, it will
+not reach `care`, `care_fe` or any other public target either:
+
+```bash
+gh secret set AGENT_APP_ID --org care-ecosystem --visibility all --body "1234567"
+```
 
 **Then delete the key file.** It can write to your repositories, and `~/Downloads` is a
 poor place to keep that:
@@ -90,22 +104,30 @@ One variable moves every stage in every repository between models, with no commi
 and no change in any caller — the pattern from `care_ci`. A stage can override it in
 `config/stages.yml`; stages ①–③ run acceptably on `claude-haiku-4-5` and cost much less.
 
-## 4. Let other repositories call the control plane
+## 4. The rules repository
 
-Only needed because this repo is private, and it is easy to miss because the sandbox does not
-need it — a repo can always call its own workflows.
+The six stage prompts, `_shared/contract.md`, `_shared/context.md` and the CARE rulesets all
+live in a **private** repository, under `agent_pipeline/` and `care_all_skills/references/`.
+This repository is public and holds the mechanism only. The engine checks the private one out
+at run time into `.rules/`, read-only.
 
-```bash
-gh api --method PUT repos/care-ecosystem/ai_agents/actions/permissions/access \
-  -f access_level=organization
-gh api repos/care-ecosystem/ai_agents/actions/permissions/access --jq .access_level
-```
+Two things must be true or no stage can run at all — without the checkout there are no prompts:
 
-Without this, a governed repository's caller workflow fails in **zero seconds** with
-"This run likely failed because of a workflow file issue" and no job, no log and no annotation.
-See [BUG-0016](../bugs/BUG-0016-private-control-plane-not-callable.md).
+1. `AGENT_RULES_REPO` is set (step 2), to `owner/repo`.
+2. **The GitHub App is installed on the rules repository as its own installation.** The token
+   minted for the target repo cannot read a repository under a different account, however
+   widely the App is installed. This is [BUG-0010](../bugs/BUG-0010-rules-token-wrong-installation.md),
+   and it failed silently until the engine started checking.
 
-This grants the ability to *call* the workflow, not to read the repository. It stays private.
+The run says which it was. `::notice::CARE rules loaded: .rules/…` means both are right.
+
+> **No access-level step any more.** This repository used to be private, which needed
+> `actions/permissions/access` widening before anything else could call it. It is public now —
+> the only arrangement GitHub permits when the callers are public, which `care`, `care_fe` and
+> the `care_*` fleet all are. See
+> [BUG-0016](../bugs/BUG-0016-private-control-plane-not-callable.md). The setting is rejected
+> outright on a public repository:
+> `Access policy only applies to internal and private repositories.`
 
 ## 5. Labels
 

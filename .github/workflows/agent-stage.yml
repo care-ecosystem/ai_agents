@@ -106,6 +106,29 @@ jobs:
           echo "owner=${TARGET%%/*}" >> "$GITHUB_OUTPUT"
           echo "name=${TARGET##*/}"  >> "$GITHUB_OUTPUT"
 
+      # A called workflow's job runs in the CALLER's repository, so the logs and
+      # the artifacts of this run live there, not here -- and artifacts follow
+      # that repository's read access. On a public caller they are downloadable
+      # by anyone, which is why the run trace below is redacted. BUG-0017.
+      #
+      # Unknown is treated as public: being wrong that way costs an artifact
+      # nobody can read, and being wrong the other way publishes the prompts.
+      - name: Decide whether this run is publicly visible
+        id: vis
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [ "$PRIVATE" = "true" ]; then
+            echo "public=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::This run lives in a private repository. The run trace will"
+            echo "::notice::include the composed prompt in full."
+          else
+            echo "public=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::This run lives in a public repository, so its artifacts are"
+            echo "::notice::public too. The run trace will carry a digest of the prompt,"
+            echo "::notice::not the prompt -- see bugs/BUG-0017."
+          fi
+
       # The identity the agents act as. The default GITHUB_TOKEN cannot do this
       # job: events it raises do not trigger other workflows, so a label it
       # added would never fire the next stage and the pipeline would stall
@@ -203,6 +226,17 @@ jobs:
           token: ${{ steps.rulestoken.outputs.token }}
           persist-credentials: false
 
+      # The one fact that makes a redacted trace worth keeping: with it, anyone
+      # holding the rules repo can rebuild the exact prompt and check it against
+      # the sha256 in the artifact.
+      - name: Record the rules commit
+        if: steps.cfg.outputs.rules_repo != ''
+        id: rulessha
+        continue-on-error: true
+        run: |
+          [ -d .rules/.git ] || exit 0
+          echo "sha=$(git -C .rules rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Confirm the rules arrived
         if: steps.cfg.outputs.rules_repo != ''
         run: |
@@ -250,6 +284,8 @@ jobs:
           RULES_BASE: ${{ steps.cfg.outputs.rules_base }}
           RULES_FILE: ${{ steps.cfg.outputs.rules_file }}
           RULES_ALWAYS: ${{ steps.cfg.outputs.rules_always }}
+          PUBLIC_RUN: ${{ steps.vis.outputs.public }}
+          RULES_SHA: ${{ steps.rulessha.outputs.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           MODEL: ${{ inputs.model || steps.cfg.outputs.model || vars.AGENT_MODEL || 'claude-sonnet-5' }}
         run: python3 .control/scripts/compose_prompt.py >> "$GITHUB_OUTPUT"
@@ -354,6 +390,9 @@ jobs:
           python3 .control/scripts/state.py "${args[@]}"
 
       # Observability: every run leaves a trace, per AI_Learnings/05-agents.
+      # On a public repository that trace is a digest -- stage, model, rules
+      # commit and the prompt's sha256 -- rather than the prompt itself, which
+      # would otherwise publish the private prompts to anyone for 90 days.
       - name: Keep the run trace
         if: always() && steps.guard.outputs.run == 'true'
         continue-on-error: true

@@ -5,9 +5,33 @@
 Rewritten whenever something material changes. If the date below is stale, trust the
 repository over this page and say so.
 
-**As of 2026-12-24, 14:45 UTC.**
+**As of 2026-12-25, 10:30 UTC.**
 
 ---
+
+## What changed today
+
+**The control plane is public and the prompts are not in it.** A public repository can only call
+reusable workflows from public repositories, and `care`, `care_fe` and the whole `care_*` fleet
+are public — so the engine had to be public, and the judgment had to move out of it. The six
+prompts, `_shared/` and the CARE rulesets now live in a private rules repo named by the
+`AGENT_RULES_REPO` **secret** and checked out at run time. Mechanism public, judgment private:
+the split `care_ci` already uses.
+
+**It cost two defects, both found the same day, both the same blind spot** — making a repository
+public does more than publish its files:
+
+- [BUG-0017](../bugs/BUG-0017-run-trace-publishes-the-private-prompts.md) — every run uploaded
+  the composed prompt as an artifact, and artifacts follow the repository's read access. The
+  prompts the split had just made private were being published to a public repository, 18KB at a
+  time. **Thirteen such artifacts are public right now.** Fixed in the engine; the thirteen are a
+  decision, below.
+- [BUG-0018](../bugs/BUG-0018-rules-repo-named-in-a-public-repo.md) — the private repo was named
+  in a bug file and in a hard-coded path. Fixed.
+
+**Nothing has run since the split.** Not one stage, in any repository. The engine resolving
+prompts from `.rules/agent_pipeline/` has never executed, which is why
+[BUG-0016](../bugs/BUG-0016-private-control-plane-not-callable.md) is 🟡 and not 🟢.
 
 ## In one paragraph
 
@@ -44,8 +68,7 @@ anything, and nothing has been evaluated. No agent has written a line of code.
 - **The CARE rules have not been tested on CARE work.** See the caveat below — this matters more
   than it sounds.
 - **Stage 1 still leaks implementation detail** into its acceptance criteria.
-- **Stages 2–6 have never produced output.**
-- **Stages 2–6 have never produced output.** Only stage 1 has run.
+- **Stages 5 and 6 have never produced output.**
 - **No prompt has been tuned.** Roadmap phase 3 — the bulk of the remaining work.
 - **No agent has written code.** Stages 4–6 have never run.
 - **Nothing is evaluated.** The golden sets in each `SPEC.md` do not exist; every quality
@@ -55,7 +78,14 @@ anything, and nothing has been evaluated. No agent has written a line of code.
 
 ## Open bugs
 
-**None.** Thirteen found and closed today. Full list: [bugs/](../bugs/README.md).
+**Two, both 🟡 workarounds.** Full list: [bugs/](../bugs/README.md).
+
+| | | |
+|---|---|---|
+| [BUG-0016](../bugs/BUG-0016-private-control-plane-not-callable.md) | A public repo cannot call a private control plane | Fix applied — the control plane is public. **Unverified: no run has used it.** One dry-run label on `care_radiology_test#1` closes it |
+| [BUG-0017](../bugs/BUG-0017-run-trace-publishes-the-private-prompts.md) | The run trace published the private prompts | Fixed in the engine. **Thirteen artifacts are still public** — deleting them is irreversible and they are the only record of those runs |
+
+Fifteen others found and closed. The shape below is still the one to watch for.
 
 **Four of them share one shape**, and it is the thing to watch for from here:
 [BUG-0009](../bugs/BUG-0009-contract-told-stages-to-write-files.md),
@@ -84,7 +114,8 @@ trusted.
 
 ## Before and after the rulesets
 
-Both runs are on issue #2, stage 1, Haiku. Marked against `agents/1-product-owner/SPEC.md` §7.
+Both runs are on issue #2, stage 1, Haiku. Marked against `agent_pipeline/1-product-owner/SPEC.md`
+§7, in the private rules repo.
 
 | Gate | Before | After |
 |---|---|---|
@@ -106,7 +137,7 @@ real test is an issue in `care` or a `care_*` plugin.
 ## The first real output, assessed
 
 [Issue #2's comment](https://github.com/care-ecosystem/ai_agents/issues/2), marked against
-`agents/1-product-owner/SPEC.md` §7:
+`agent_pipeline/1-product-owner/SPEC.md` §7:
 
 | Gate | |
 |---|---|
@@ -129,13 +160,12 @@ acceptance-criteria heading.
 
 In this order. The first two are worth your time; the rest can wait.
 
-### 1. The six agent prompts — `agents/*/PROMPT.md`
+### 1. The six agent prompts — `agent_pipeline/*/PROMPT.md`, in the private rules repo
 
 **This is the judgment, and it is the part most likely to be wrong in a way no test
-catches.** Everything else is plumbing. Read at least
-[`1-product-owner`](../agents/1-product-owner/PROMPT.md) and
-[`4-senior-dev`](../agents/4-senior-dev/PROMPT.md) — the first shapes everything
-downstream, the second is the only one that writes code.
+catches.** Everything else is plumbing, and it is no longer in this repository — that is the
+point of the split. Read at least `1-product-owner/PROMPT.md` and `4-senior-dev/PROMPT.md` — the
+first shapes everything downstream, the second is the only one that writes code.
 
 Ask of each: would a competent person given only this produce what you want? Is anything
 in it ambiguous enough to be read two ways?
@@ -160,12 +190,25 @@ stage 4's grant is narrow enough for your taste.
 
 ### 4. The bug files
 
-[bugs/](../bugs/README.md) — eight defects in one day, all in the plumbing rather than the
-agents. Worth skimming for whether the class of mistake concerns you.
+[bugs/](../bugs/README.md) — seventeen defects in two days, nearly all in the plumbing rather
+than the agents. Worth skimming for whether the class of mistake concerns you. The three from
+today ([0016](../bugs/BUG-0016-private-control-plane-not-callable.md),
+[0017](../bugs/BUG-0017-run-trace-publishes-the-private-prompts.md),
+[0018](../bugs/BUG-0018-rules-repo-named-in-a-public-repo.md)) are one story: **the sandbox was
+the control plane, so nothing about serving a second repository was ever exercised.**
 
 ---
 
 ## What to do next
+
+**0. Decide about the thirteen public artifacts.** They hold the prompts in full. Deleting them
+is irreversible; the command and a note about downloading them first are in
+[BUG-0017](../bugs/BUG-0017-run-trace-publishes-the-private-prompts.md).
+
+**0b. Verify the split with one dry run.** Label `care-ecosystem/care_radiology_test#1` with
+`agent:ready`. About `$0.15`, writes nothing, and it is the only thing that closes BUG-0016 —
+it proves at once that a public caller reaches the engine, that the rules token can read a repo
+under a different account, and that the prompts are found where the engine now looks.
 
 **1. Do the two manual steps above.**
 

@@ -225,7 +225,7 @@ Then a comment on issue #2, prefixed **DRY RUN**, and no label change.
 ## Step 9 — Read it properly, then tune
 
 This is the actual work, and it is iterative. Open the comment and mark it against
-`agents/1-product-owner/SPEC.md` §7:
+`agent_pipeline/1-product-owner/SPEC.md` §7, in the private rules repo:
 
 - All seven headings present — Problem statement, Outcomes, Impact, Rules and conditions,
   Acceptance criteria, Out of scope, Open questions?
@@ -235,8 +235,9 @@ This is the actual work, and it is iterative. Open the comment and mark it again
   here is a defect, not a bonus.
 - Are the open questions addressed to a **named role**, and left unanswered?
 
-Edit `agents/1-product-owner/PROMPT.md`, push to `main`, run step 8 again. No version to
-bump, no caller to update — the control plane is read fresh each run.
+Edit `agent_pipeline/1-product-owner/PROMPT.md` in the private rules repo, push to its
+`main`, run step 8 again. No version to bump, no caller to update, and no commit here — both
+checkouts are read fresh each run.
 
 **Move on when** the output passes those checks on three different issues with no edits
 in between. Then repeat steps 8–9 for `2-architect`, then `3-senior-architect`.

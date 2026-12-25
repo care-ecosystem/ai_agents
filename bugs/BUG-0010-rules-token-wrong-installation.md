@@ -24,9 +24,11 @@ owner: care-ecosystem
 repositories: ai_agents
 ```
 
-`actions/create-github-app-token` issues a token for **one installation**. The rules repo,
-`jagankumar-egov/my_skills`, is a *different account*, so it is a **different installation** —
-and a token minted for `care-ecosystem` cannot read it no matter how the App is installed there.
+`actions/create-github-app-token` issues a token for **one installation**. The rules repo is
+under a *different account* from the target — it is not named here, see
+[BUG-0018](./BUG-0018-rules-repo-named-in-a-public-repo.md) — so it is a **different
+installation**, and a token minted for `care-ecosystem` cannot read it no matter how the App is
+installed there.
 
 The rules checkout then 404s, `continue-on-error` swallows it, and the pipeline carries on.
 

@@ -41,14 +41,16 @@ Copy the shape of any existing file. The four sections that are not optional:
 
 ## Open
 
-| | Bug | Severity | Where |
+| | Bug | State | Where |
 |---|---|---|---|
-| [BUG-0016](./BUG-0016-private-control-plane-not-callable.md) | **A public repo cannot call a private control plane** — and the real CARE repos are all public | 🔴 **Critical** | every public target |
+| [BUG-0017](./BUG-0017-run-trace-publishes-the-private-prompts.md) | **The run trace publishes the prompts the split just made private** — fixed in the engine; 13 artifacts are still public and deleting them is irreversible | 🟡 **WORKAROUND** | every public target |
+| [BUG-0016](./BUG-0016-private-control-plane-not-callable.md) | **A public repo cannot call a private control plane** — and the real CARE repos are all public. The control plane is public now, and **no run has exercised it** | 🟡 **WORKAROUND** | every public target |
 
 ## Closed
 
 | | Bug | Fixed |
 |---|---|---|
+| [BUG-0018](./BUG-0018-rules-repo-named-in-a-public-repo.md) | The private rules repo was named in the now-public control plane — in a bug file and in a hard-coded path | 2026-12-25 |
 | [BUG-0015](./BUG-0015-control-plane-token-scoped-to-target.md) | The control plane could only be read when it *was* the target — so the pipeline worked on exactly one repo | 2026-12-24 |
 | [BUG-0014](./BUG-0014-dry-run-notice-buried-at-the-end.md) | Stage 4's dry run correctly wrote nothing, and also published nothing — the notice was last, after its own contradiction | 2026-12-24 |
 | [BUG-0013](./BUG-0013-dry-run-undefined-for-the-build-stage.md) | Dry run told stage 4 to "post your output as normal" — whose output is a branch and a pull request | 2026-12-24 |

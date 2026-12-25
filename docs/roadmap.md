@@ -103,7 +103,7 @@ gh run watch --repo care-ecosystem/ai_agents
 Read the comment. Judge it against that stage's own `SPEC.md` §7 quality gates — for
 stage ①: all seven headings present, the cheapest-yes rung named, at least one failure
 path in the acceptance criteria, and no implementation detail that belongs to stage ②.
-Edit `agents/1-product-owner/PROMPT.md`, push, run again.
+Edit `agent_pipeline/1-product-owner/PROMPT.md` in the private rules repo, push, run again.
 
 Then stage ②, then stage ③. Stages ④–⑥ need a pull request, so they wait for phase 5.
 

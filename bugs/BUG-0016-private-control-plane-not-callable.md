@@ -1,6 +1,7 @@
 # BUG-0016 · A private control plane cannot be called by anything
 
-**State:** 🔴 **OPEN** 2026-12-24 — needs a decision, see below · **Severity: was Critical** · **Found** 2026-12-24 ·
+**State:** 🟡 **WORKAROUND** 2026-12-25 — option 1 taken, **not yet verified by a run** ·
+**Severity: was Critical** · **Found** 2026-12-24 ·
 **Affects:** every governed repository other than the control plane itself
 
 ## What happens
@@ -116,3 +117,48 @@ repository was the control plane itself. A sandbox that *is* the thing under tes
 sandbox.
 
 The first run against a second repository found two criticals in ten minutes.
+
+
+---
+
+## What was done, 2026-12-25
+
+**Option 1.** `care-ecosystem/ai_agents` is public, and the six stage prompts, `_shared/` and the
+CARE rulesets moved to a private repository the engine checks out at run time
+([1fa267d](../../commits/1fa267d)). The mechanism is public because it has to be; the judgment is
+private because it can be.
+
+```bash
+$ gh api repos/care-ecosystem/ai_agents --jq .visibility
+public
+$ gh api repos/care-ecosystem/care_radiology_test --jq .visibility
+public
+```
+
+The `access_level` step from the first fix is gone with it — GitHub rejects it outright on a
+public repository (`Access policy only applies to internal and private repositories`), which is
+the clearest possible confirmation that it was never the blocker.
+
+## Why this is not 🟢 FIXED
+
+**No run has used it.** Not one stage has executed since the prompts moved, in any repository.
+What is confirmed is the visibility rule and the shape of the fix; what is not confirmed is that
+a public caller reaches the engine, that the rules token can read a rules repository **under a
+different account from the target** (the failure mode of
+[BUG-0010](./BUG-0010-rules-token-wrong-installation.md), and the arrangement in use), or that
+`compose_prompt.py` finds the prompts under `.rules/agent_pipeline/`.
+
+This file already records what happens when a plausible fix is written down as a resolved one:
+the first `access_level` fix was *"recorded as resolved before it was verified, which was wrong"*.
+Twice would be a pattern.
+
+**To close it:** label `care-ecosystem/care_radiology_test#1` with `agent:ready` — it is
+`dry_run: true`, so the cost is about $0.15 and nothing is written. Green, with a comment on the
+issue and `::notice::CARE rules loaded:` in the log, closes this and confirms BUG-0010's fix
+across accounts at the same time.
+
+## What it cost to fix
+
+A second defect, immediately: making the control plane public made every run's artifacts public
+too, including the prompts the split had just made private.
+See [BUG-0017](./BUG-0017-run-trace-publishes-the-private-prompts.md).

@@ -29,18 +29,18 @@ defaults:
   # The repo holding CARE judgment, checked out at run time into .rules/ and
   # read by every stage. The care_ci CARE_RULES_REPO indirection.
   #
-  # care_all_skills/references/ there carries the consolidated per-role rules:
+  # agent_pipeline/ there carries the six stage prompts; its
+  # care_all_skills/references/ carries the consolidated per-role rules:
   # the ten principles as checkable rules, the hard invariants, and one file
   # per role. A CARE rule changes in one place and every stage picks it up on
-  # its next run -- which is why the prompts in agents/ stay role-generic.
+  # its next run -- which is why the prompts stay role-generic.
   #
   # The agent GitHub App must be installed on this repo or the checkout step
   # annotates and skips, and the stages fall back to the prompts alone.
   # Deliberately empty. This repo is public, so the private rules repo is not
-  # named here -- it is resolved at run time from the org Actions variable
-  # AGENT_RULES_REPO. Actions variables are not masked and these logs are
-  # public, so it is never echoed either. Same reasoning as care_ci's
-  # CARE_RULES_REPO.
+  # named here -- it is resolved at run time from the AGENT_RULES_REPO secret.
+  # A secret and not a variable: variables are printed into logs verbatim, and
+  # these logs are public now. Same split as care_ci's CARE_RULES_REPO.
   #
   # Without it there are no prompts and no CARE rules, and the engine says so.
   rules_repo: ''

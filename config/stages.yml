@@ -4,8 +4,8 @@
 # (.github/workflows/agent-stage.yml) reads it; docs/labels.md documents it;
 # scripts/validate.py checks the three stay in agreement.
 #
-# Adding a stage means adding an entry here, a folder under agents/, and a
-# trigger in the caller workflow. Nothing else.
+# Adding a stage means adding an entry here, a folder under agent_pipeline/ in
+# the private rules repo, and a trigger in the caller workflow. Nothing else.
 
 version: 1
 

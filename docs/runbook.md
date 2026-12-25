@@ -77,9 +77,10 @@ containing `<!-- agent-state v1 ... -->`. It is rebuilt on the next stage.
 
 ## Changing a prompt
 
-Edit `agents/<stage>/PROMPT.md`, commit to `main`. Target repositories pick it up on
-their next run; there is no version to bump and no caller to update. That is the point
-of the control plane.
+Edit `agent_pipeline/<stage>/PROMPT.md` **in the private rules repo**, commit to its
+`main`. Target repositories pick it up on their next run; there is no version to bump,
+no caller to update, and nothing to change in this repository. That is the point of the
+control plane.
 
 Before trusting a changed prompt: set `dry_run: true`, fire the stage by hand with
 `gh workflow run pipeline.yml -f stage=... -f issue_number=...`, and read the output.

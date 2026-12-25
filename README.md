@@ -46,9 +46,6 @@ with `dry_run: true` until you have your own evidence.
 ## Layout
 
 ```
-agents/           the six agent definitions. The judgment lives here.
-  _shared/        the contract and the context primer every stage inherits
-  N-<role>/       PROMPT.md (what runs) + SPEC.md (what it is meant to do)
 config/
   stages.yml      the state machine, as data. One source of truth.
   repos.yml       which repositories are governed, and on what terms
@@ -58,6 +55,11 @@ config/
   validate.yml    CI
 install/          the drop-in caller for a target repository
 scripts/          guard, state, prompt composition, label sync, validation
+
+NOT here, by design -- fetched at run time from the private rules repo:
+agent_pipeline/   the six agent definitions. The judgment lives there.
+  _shared/        the contract and the context primer every stage inherits
+  N-<role>/       PROMPT.md (what runs) + SPEC.md (what it is meant to do)
 docs/
 ```
 
