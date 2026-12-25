@@ -16,12 +16,10 @@ import sys
 
 import yaml
 
+import rules_path
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CANDIDATES = [
-    ROOT / ".rules",
-    pathlib.Path(os.environ["CARE_RULES_PATH"]) if os.environ.get("CARE_RULES_PATH") else None,
-    pathlib.Path.home() / "Office/Work/repo/OtherExplorations/my_skills",
-]
+CANDIDATES = [rules_path.find()]
 
 
 def main():

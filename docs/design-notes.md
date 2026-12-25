@@ -78,6 +78,33 @@ observability (every run uploads its composed prompt and guard decision for 90 d
 Its pre-flight checklist asks for an eval set before an agent runs unattended. There is
 none. `dry_run` is the mitigation, and it is weaker than an eval set.
 
+## The public/private split
+
+The engine is public; the prompts and rulesets are private and fetched at run time.
+
+Forced, not chosen. GitHub's rule is a table, not prose:
+
+| Caller repository | May call workflows in |
+|---|---|
+| private | private and public |
+| **public** | **public only** |
+
+`care`, `care_fe` and the `care_*` plugins are all public, so a private control plane can serve
+none of them — found the hard way in
+[BUG-0016](../bugs/BUG-0016-private-control-plane-not-callable.md), on the first run ever pointed
+at a second repository.
+
+`care_ci` already solved this: *"Mechanism lives here (public, so public callers can reference
+it); judgment lives in a private rules repo named by the org variable CARE_RULES_REPO and checked
+out at run time."* This follows it, with one difference — the repo name is a **secret** rather
+than a variable, because variables are printed verbatim into logs and this repo's logs are now
+public.
+
+What that means in practice: a prompt change is a commit to the private repo and needs no change
+here. An engine change is a commit here and needs no tag move anywhere. And an agent cannot edit
+either — the control-plane checkout is tokenless and read-only, and the rules token is
+`permission-contents: read`.
+
 ## Choices worth knowing about
 
 **One engine workflow, not six.** The stages differ only in prompt, tool allowlist and

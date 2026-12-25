@@ -15,7 +15,13 @@ import sys
 import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-AGENTS = ROOT / "agents"
+
+# The prompts are the judgment and live in the private rules repo, checked out
+# at run time. This repo is public -- it holds the mechanism only. Same split as
+# care_ci. PROMPTS_DIR points into that checkout; the env var lets the self-test
+# run against a local clone.
+PROMPTS_ROOT = pathlib.Path(os.environ.get("PROMPTS_ROOT", ".rules"))
+AGENTS = PROMPTS_ROOT / "agent_pipeline"
 
 SUBST = ["TARGET_REPO", "ISSUE_NUMBER", "PR_NUMBER", "BASE_SHA", "HEAD_SHA",
          "RUN_URL", "MODEL", "VERIFY", "RULES_BASE", "RULES_FILE", "RULES_ALWAYS"]
@@ -25,7 +31,9 @@ def main():
     stage = os.environ["STAGE"]
     d = AGENTS / stage
     if not (d / "PROMPT.md").exists():
-        print(f"::error::No prompt at agents/{stage}/PROMPT.md", file=sys.stderr)
+        print(f"::error::No prompt at {d}/PROMPT.md. The prompts live in the private "
+              f"rules repo; if its checkout was skipped there is nothing to run. "
+              f"Check the 'Confirm the rules arrived' step above.", file=sys.stderr)
         sys.exit(1)
 
     parts = [

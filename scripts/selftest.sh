@@ -11,6 +11,15 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
+# Both the prompts and the CARE rules live in the private rules repo now, so
+# every script that reads them needs to be told where it is locally.
+RULES_LOCAL=$(python3 -c "
+import sys; sys.path.insert(0,'scripts')
+import rules_path
+r = rules_path.find(); print(r or '')")
+export PROMPTS_ROOT="$RULES_LOCAL"
+export AGENT_RULES_REPO="${AGENT_RULES_REPO:-local/rules-checkout}"
+
 pass=0; fail=0
 ok()   { printf '  \033[32mok\033[0m    %s\n' "$1"; pass=$((pass+1)); }
 bad()  { printf '  \033[31mFAIL\033[0m  %s\n' "$1"; fail=$((fail+1)); }
@@ -31,9 +40,13 @@ check "sync-labels.sh parses"                  bash -n scripts/sync-labels.sh
 
 echo
 echo "Prompts compose"
-for s in 1-product-owner 2-architect 3-senior-architect 4-senior-dev 5-dev-reviewer 6-architect-reviewer; do
+if [ -z "$RULES_LOCAL" ]; then
+  ok "skipped -- no rules checkout (set CARE_RULES_PATH to include these)"
+fi
+for s in $([ -n "$RULES_LOCAL" ] && echo 1-product-owner 2-architect 3-senior-architect 4-senior-dev 5-dev-reviewer 6-architect-reviewer); do
   if STAGE=$s TARGET_REPO=care-ecosystem/ai_agents ISSUE_NUMBER=1 PR_NUMBER=2 \
      BASE_SHA=a HEAD_SHA=b MODEL=m VERIFY=v RUN_URL=u DRY_RUN=false \
+     PROMPTS_ROOT="$RULES_LOCAL" \
      RUNNER_TEMP=/tmp python3 scripts/compose_prompt.py >/dev/null 2>&1 \
      && ! grep -q '\$[A-Z_]\{5,\}' /tmp/agent-prompt.md; then
     ok "$s composes with no unsubstituted variables"
@@ -106,10 +119,18 @@ echo "Guard rails actually fire"
 # These checks deliberately break files, so the originals are copied aside and
 # restored from the copies. Restoring from git would silently discard whatever
 # uncommitted edit the person running this was in the middle of.
-TAINT=(config/stages.yml agents/2-architect/PROMPT.md docs/labels.md install/caller-workflow.yml)
+# The prompts live in the private rules repo now, so the file this taints is
+# outside this checkout. Resolved, backed up and restored the same way.
+PROMPT2=$(python3 -c "
+import sys; sys.path.insert(0,'scripts')
+import rules_path
+r = rules_path.find()
+print(r/'agent_pipeline'/'2-architect'/'PROMPT.md' if r else '')")
+TAINT=(config/stages.yml docs/labels.md install/caller-workflow.yml)
+[ -n "$PROMPT2" ] && TAINT+=("$PROMPT2")
 BAK=$(mktemp -d)
-for f in "${TAINT[@]}"; do mkdir -p "$BAK/$(dirname "$f")"; cp "$f" "$BAK/$f"; done
-restore(){ for f in "${TAINT[@]}"; do cp "$BAK/$f" "$f"; done; }
+for f in "${TAINT[@]}"; do mkdir -p "$BAK/$(dirname "${f#/}")"; cp "$f" "$BAK/${f#/}"; done
+restore(){ for f in "${TAINT[@]}"; do cp "$BAK/${f#/}" "$f"; done; }
 trap 'restore; rm -rf "$BAK"' EXIT
 
 # Injected through the parser, not by matching text. An earlier version
@@ -120,9 +141,13 @@ grep -q 'Write' config/stages.yml || { echo "  FAIL  the write-tool injection di
 refute "CI rejects a write tool on an analysis stage" python3 scripts/validate.py
 restore
 
-printf '\ngh issue edit 1 --add-label "agent:approved-to-build"\n' >> agents/2-architect/PROMPT.md
-refute "CI rejects a prompt applying the human gate" python3 scripts/validate.py
-restore
+if [ -n "$PROMPT2" ]; then
+  printf '\ngh issue edit 1 --add-label "agent:approved-to-build"\n' >> "$PROMPT2"
+  refute "CI rejects a prompt applying the human gate" python3 scripts/validate.py
+  restore
+else
+  ok "human-gate prompt check skipped (no rules checkout)"
+fi
 
 sed -i.t 's/`agent:dev-reviewed`/GONE/g' docs/labels.md && rm -f docs/labels.md.t
 refute "CI rejects docs drifting from config" python3 scripts/validate.py

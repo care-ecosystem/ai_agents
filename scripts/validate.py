@@ -14,7 +14,10 @@ import sys
 
 import yaml
 
+import rules_path
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+PROMPTS = rules_path.find()
 
 # The two invariants. Breaking either makes the design a different design.
 HUMAN_GATE = "agent:approved-to-build"
@@ -46,10 +49,15 @@ def main():
 
     # --- every stage is complete and self-consistent -----------------------
     all_labels = set(control)
+    if PROMPTS is None:
+        ok("no rules checkout found; prompt checks skipped "
+           "(set CARE_RULES_PATH to include them)")
     for key, s in stages.items():
-        d = ROOT / "agents" / key
+        if PROMPTS is None:
+            continue
+        d = PROMPTS / "agent_pipeline" / key
         if not d.is_dir():
-            fail(f"{key}: no agents/{key}/ directory")
+            fail(f"{key}: no agent_pipeline/{key}/ in the rules repo")
             continue
 
         prompt_p, spec_p = d / "PROMPT.md", d / "SPEC.md"

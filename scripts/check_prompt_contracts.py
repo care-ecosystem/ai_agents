@@ -12,7 +12,10 @@ import pathlib
 import re
 import sys
 
+import rules_path
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+PROMPTS = rules_path.find()
 
 # Any of these phrasings counts; the rule matters, not the wording.
 NO_OMIT = re.compile(
@@ -21,7 +24,11 @@ NO_OMIT = re.compile(
 
 problems = []
 
-for d in sorted((ROOT / "agents").iterdir()):
+if PROMPTS is None:
+    print("  no rules checkout found; skipping (set CARE_RULES_PATH to check)")
+    sys.exit(0)
+
+for d in sorted((PROMPTS / "agent_pipeline").iterdir()):
     if not d.is_dir() or d.name.startswith("_"):
         continue
     prompt = d / "PROMPT.md"

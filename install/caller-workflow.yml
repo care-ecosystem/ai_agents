@@ -9,8 +9,9 @@ name: Agent pipeline
 # Before this does anything:
 #   1. The repo must be listed in config/repos.yml in the control plane.
 #   2. Run scripts/sync-labels.sh against this repo.
-#   3. Secrets CLAUDE_CODE_OAUTH_TOKEN, AGENT_APP_ID, AGENT_APP_PRIVATE_KEY
-#      must exist here or at the organisation.
+#   3. Secrets CLAUDE_CODE_OAUTH_TOKEN, AGENT_APP_ID, AGENT_APP_PRIVATE_KEY and
+#      AGENT_RULES_REPO must exist here or at the organisation. `secrets:
+#      inherit` below passes whatever this repo can see.
 # See docs/setup.md in the control plane.
 
 on:

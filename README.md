@@ -5,6 +5,12 @@ chain of role-playing Claude agents takes it from a one-line request to an open,
 pull request. A person approves the design before any code is written, and a person
 merges.
 
+**This repository is public and holds the mechanism only.** The prompts and the CARE rulesets
+— the judgment — live in a private repo the engine checks out at run time. That split is not a
+preference: GitHub only lets a **public** repository call reusable workflows from **public**
+repositories, and the CARE fleet is public. Same pattern as
+[`care_ci`](https://github.com/care-ecosystem/care_ci), which does it for plugin review.
+
 This repository is the **control plane**: it holds the agent prompts, the state machine
 and the engine. The repositories it governs hold a twenty-line caller workflow and
 nothing else, so changing how an agent thinks is a commit here.

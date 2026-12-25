@@ -36,7 +36,14 @@ defaults:
   #
   # The agent GitHub App must be installed on this repo or the checkout step
   # annotates and skips, and the stages fall back to the prompts alone.
-  rules_repo: jagankumar-egov/my_skills
+  # Deliberately empty. This repo is public, so the private rules repo is not
+  # named here -- it is resolved at run time from the org Actions variable
+  # AGENT_RULES_REPO. Actions variables are not masked and these logs are
+  # public, so it is never echoed either. Same reasoning as care_ci's
+  # CARE_RULES_REPO.
+  #
+  # Without it there are no prompts and no CARE rules, and the engine says so.
+  rules_repo: ''
   rules_ref: main
 
 repos:

@@ -73,7 +73,9 @@ def main():
         "rules_base": d.get("rules_base", "care_all_skills/references"),
         "rules_file": s.get("rules_file", ""),
         "rules_always": ",".join(d.get("rules_always") or []),
-        "rules_repo": r.get("rules_repo") or "",
+        # Config first, then the org variable. Never printed: Actions variables
+        # are not masked and this repo's logs are public.
+        "rules_repo": r.get("rules_repo") or os.environ.get("AGENT_RULES_REPO", ""),
         "rules_ref": r.get("rules_ref") or "main",
         "verify": "\n".join(r.get("verify") or []).replace("\n", "; "),
     }
@@ -83,7 +85,15 @@ def main():
 
     print(f"::notice::{stage} on {target}: model={out['model'] or 'default'} "
           f"turns={out['max_turns']} gate={out['gate']} "
-          f"dry_run={out['dry_run']}", file=sys.stderr)
+          f"dry_run={out['dry_run']} rules={'set' if out['rules_repo'] else 'UNSET'}",
+          file=sys.stderr)
+
+    if not out["rules_repo"]:
+        print("::error::No rules repo. The prompts and the CARE rules both live there, "
+              "so nothing can run. Set the org Actions variable AGENT_RULES_REPO to "
+              "owner/repo, or set rules_repo for this repo in config/repos.yml.",
+              file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

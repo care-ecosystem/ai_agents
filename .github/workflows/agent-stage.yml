@@ -38,6 +38,12 @@ on:
         type: string
         default: ''
     secrets:
+      # The private repo holding the prompts and the CARE rules. A secret
+      # rather than a variable because this repo is public and so are its
+      # Actions logs -- GitHub masks secret values, variables are printed
+      # verbatim. It is not sensitive in itself; it just need not be published.
+      AGENT_RULES_REPO:
+        required: false
       # Deliberately not `required: true`. A required secret that is absent
       # makes the run fail at startup with no annotation, no log and no job --
       # the least diagnosable failure GitHub produces. Declared optional, the
@@ -140,29 +146,15 @@ jobs:
           fetch-depth: 0
           token: ${{ steps.token.outputs.token }}
 
-      # The control plane needs its own read-only token, for the same reason
-      # the rules repo does: the token above is scoped to the TARGET repo's
-      # installation, so it cannot read this one whenever they differ. It is
-      # deliberately not folded into the target token -- that one holds
-      # contents:write, and an agent must never be able to edit its own
-      # prompts. See bugs/BUG-0015.
-      - name: Mint the control plane token
-        id: cptoken
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.AGENT_APP_ID }}
-          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
-          owner: care-ecosystem
-          repositories: ai_agents
-          permission-contents: read
-
+      # This repo is public and holds the mechanism only -- no token needed,
+      # and no token wanted: an agent must never be able to edit the engine or
+      # its own prompts. BUG-0015 was this checkout using the target's token.
       - name: Check out the control plane
         uses: actions/checkout@v6
         with:
           repository: care-ecosystem/ai_agents
           ref: ${{ inputs.agents_ref }}
           path: .control
-          token: ${{ steps.cptoken.outputs.token }}
           persist-credentials: false
 
       - name: Read the stage and repo configuration
@@ -170,6 +162,7 @@ jobs:
         env:
           STAGE: ${{ inputs.stage }}
           TARGET: ${{ inputs.target_repo }}
+          AGENT_RULES_REPO: ${{ secrets.AGENT_RULES_REPO }}
         run: python3 .control/scripts/stage_env.py >> "$GITHUB_OUTPUT"
 
       # The rules repo needs its OWN token. create-github-app-token mints a
@@ -198,10 +191,10 @@ jobs:
           repositories: ${{ steps.rulestgt.outputs.name }}
           permission-contents: read
 
-      # Best-effort: a missing rules repo annotates and the prompts still run.
+      # No longer best-effort: the prompts live here too, so without this
+      # checkout there is nothing to run at all.
       - name: Check out the rules repo
         if: steps.cfg.outputs.rules_repo != '' && steps.rulestoken.outputs.token != ''
-        continue-on-error: true
         uses: actions/checkout@v6
         with:
           repository: ${{ steps.cfg.outputs.rules_repo }}
@@ -219,9 +212,10 @@ jobs:
           else
             echo "::warning::No rules at $F. The stage will run on its generic prompt"
             echo "::warning::alone and will not know any CARE-specific rule."
-            echo "::warning::Check: (1) the App is installed on ${{ steps.cfg.outputs.rules_repo }}"
-            echo "::warning::as its own installation -- the target repo's token cannot read it;"
-            echo "::warning::(2) the 'Mint the rules token' step above succeeded."
+            echo "::warning::Check: (1) the agent App is installed on the rules repo as its"
+            echo "::warning::own installation -- the target repo's token cannot read it;"
+            echo "::warning::(2) the 'Mint the rules token' step above succeeded;"
+            echo "::warning::(3) the AGENT_RULES_REPO secret is set on this repository."
           fi
 
       # Keep our scaffolding out of the target repo's git status, so stage 4
